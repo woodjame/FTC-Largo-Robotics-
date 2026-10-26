@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BIOBUZZ Match Simulator</title>
+<!--PAGEMODE-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1F7; --panel:#FFFFFF; --panel2:#F4F6FA; --ink:#13213A; --muted:#55637F; --line:#D3DBE8;
+  --gold:#A87406; --goldfill:#F2B630; --navy:#13284B; --red:#CC3238; --blue:#2A62D0; --warn:#B4400B; --ok:#1E7A4C;
+  --focus:#F2B630; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1526; --panel:#132138; --panel2:#18294A; --ink:#E7ECF4; --muted:#9AA8C0; --line:#24395C;
+    --gold:#F2B630; --red:#F0565C; --blue:#5B8EF5; --warn:#FB8A4C; --ok:#4CC98A; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1526; --panel:#132138; --panel2:#18294A; --ink:#E7ECF4; --muted:#9AA8C0; --line:#24395C;
+  --gold:#F2B630; --red:#F0565C; --blue:#5B8EF5; --warn:#FB8A4C; --ok:#4CC98A; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+a{color:inherit}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#EAF0FA;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:10px 18px;border-bottom:3px solid #F2B630}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand h1{margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;letter-spacing:.3px;line-height:1;color:#fff}
+.brand p{margin:2px 0 0;font-size:13px;color:#B9C6DD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p a{color:#F2B630}
+.clock{display:flex;flex-direction:column;align-items:center;line-height:1}
+.clock .phase{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;color:#F2B630;letter-spacing:.5px}
+.clock .time{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:48px;font-variant-numeric:tabular-nums;color:#fff;letter-spacing:1px}
+.topright{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.chip{display:flex;align-items:baseline;gap:10px;padding:6px 14px 6px 12px;border-radius:6px;min-width:110px;justify-content:space-between}
+.chip.red{background:#B4262C}.chip.blue{background:#1F4FB3}
+.chip span{font-size:13px;color:#ffffffcc}
+.chip b{font-family:'Barlow Condensed',sans-serif;font-size:36px;line-height:1;font-variant-numeric:tabular-nums;color:#fff}
+.pill{font-size:12.5px;padding:4px 9px;border-radius:20px;background:#ffffff1a;color:#DDE5F2;white-space:nowrap}
+.pill.on{background:#1E7A4C;color:#fff}
+
+/* layout */
+.app{display:grid;grid-template-columns:340px minmax(0,1fr) 340px;gap:14px;padding:14px;max-width:1780px;margin:0 auto;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sect-title{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:19px;margin:2px 2px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint{font-size:13px;color:var(--muted);margin:0 2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:14px;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.gold{background:#F2B630;border-color:#D99C14;color:#13213A;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-size:14px;min-width:0}
+
+/* robot cards */
+.slot{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--al);border-radius:8px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:7px}
+.slot.red{--al:var(--red)}.slot.blue{--al:var(--blue)}
+.slot.off{opacity:.62}
+.slot-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.slot-head h3{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:600}
+.row{display:flex;gap:6px;align-items:center}
+.row label{font-size:13px;color:var(--muted);flex:1;line-height:1.3}
+.row input[type=number]{width:66px}
+details.map .row.tk{flex-wrap:wrap}
+details.map .row.tk label{flex:1 1 100%}
+details.map .row.tk select{flex:1 1 100%}
+.maptab select[data-hw]{width:100%;min-width:0}
+.row select{flex:1}
+.codeline{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.codeline.ok{color:var(--ok)}.codeline.warn{color:var(--warn)}
+.switch{position:relative;width:38px;height:22px;flex:none}
+.switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.switch span{position:absolute;inset:0;border-radius:11px;background:var(--line);transition:background .15s}
+.switch span::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px #0003}
+.switch input:checked+span{background:var(--al,var(--goldfill))}
+.switch input:checked+span::after{transform:translateX(16px)}
+details.map{border:1px solid var(--line);border-radius:7px;background:var(--panel2)}
+details.map summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between}
+details.map summary::after{content:"▸";color:var(--muted)}
+details.map[open] summary::after{content:"▾"}
+.maptab{display:grid;grid-template-columns:minmax(64px,auto) 1fr;gap:4px 8px;padding:4px 8px 8px;align-items:center}
+.maptab .bn{font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.maptab select{font-size:13px;padding:3px 4px;background:var(--panel);width:100%}
+.glyph{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2B3446;color:#fff;font-size:12px;font-weight:700;flex:none}
+.glyph.sq{border-radius:5px;width:30px;font-size:10.5px}
+.glyph.wide{border-radius:11px;width:auto;padding:0 6px;font-size:10.5px}
+
+/* stage */
+.stage{background:#0A1220;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px -18px #000c;position:relative}
+.fieldwrap{display:flex;justify-content:center;border-radius:8px;overflow:hidden}
+#field{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:#BFCBE0;font-size:13px}
+.bar .grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid #2A3D5F;border-radius:6px;overflow:hidden}
+.seg button{background:transparent;border:0;color:#BFCBE0;padding:5px 10px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed="true"]{background:#F2B630;color:#13213A;font-weight:600}
+.stage .btn{background:transparent;color:#DDE5F2;border-color:#2A3D5F}
+.stage .btn.gold{background:#F2B630;color:#13213A;border-color:#D99C14}
+.banner{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#13284Bee;color:#fff;border:1px solid #F2B630;border-radius:10px;padding:14px 22px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:30px;display:none;pointer-events:none;max-width:80%}
+.banner small{display:block;font-family:'Barlow',sans-serif;font-size:14px;color:#BFCBE0}
+body.fs{overflow:hidden}
+body.fs .stage{position:fixed;inset:0;z-index:1000;border-radius:0;justify-content:center}
+.fsscore{display:none}
+body.fs .fsscore{display:flex;position:absolute;top:10px;left:10px;gap:6px;z-index:5;font-family:'Barlow Condensed',sans-serif;pointer-events:none}
+.fsscore div{border-radius:8px;padding:2px 12px;color:#fff;text-align:center;min-width:80px}
+.fsscore b{display:block;font-size:34px;line-height:1.05}
+.fsscore span{font-size:13px;opacity:.9}
+
+/* right column */
+.pads{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.pad{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.pad b{font-weight:600}
+.pad .who{color:var(--muted);text-align:right}
+.pad.flash{border-color:#F2B630;box-shadow:0 0 0 2px #F2B63055}
+#ps5{width:100%;height:auto;display:block}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:12.5px;margin-top:6px}
+.legend .k{white-space:nowrap;color:var(--muted)}
+.legend .on{color:var(--ink);font-weight:600}
+.legend .on.k{color:var(--gold)}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.stat .k{color:var(--muted)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+.sc{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.sc th,.sc td{padding:4px 4px;text-align:right;border-bottom:1px solid var(--line)}
+.sc th:first-child,.sc td:first-child{text-align:left}
+.sc thead th{font-family:'Barlow Condensed',sans-serif;font-size:16px}
+.sc .r{color:var(--red)}.sc .b{color:var(--blue)}
+.sc tr.total td{font-weight:700;font-size:15px;border-bottom:0}
+.sc td.proj{color:var(--muted)}
+.hub{background:#0E1626;color:#DDE5F2;border-radius:8px;padding:8px 10px;font-size:13px}
+.hub .hint{color:#9AA8C0}
+.hubhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.hubstate{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:10px;background:#2A3D5F}
+.hubstate.run{background:#1E7A4C}.hubstate.err{background:#B4262C}
+.huberr{color:#FF8A8F;font-size:12.5px;margin:4px 0}
+.hubtele{margin:4px 0 0;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+#log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:13px}
+#log li{padding:3px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:52px 1fr;gap:6px}
+#log time{color:var(--muted);font-variant-numeric:tabular-nums}
+#log .foul{color:var(--warn);font-weight:600}
+#log .tip{font-weight:600}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px 20px;max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 4px;font-family:'Barlow Condensed',sans-serif;font-size:28px}
+.rp{display:grid;grid-template-columns:1fr auto auto;gap:3px 14px;font-size:14px;margin-top:10px}
+.rp .h{font-weight:600}
+@media (max-width:1300px){.app{grid-template-columns:320px minmax(0,1fr)}.app>.col:last-child{grid-column:1/-1}}
+@media (max-width:860px){.app{grid-template-columns:1fr}.top{grid-template-columns:1fr}.topright{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="40" height="44" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 37 12v20L20 42 3 32V12z" fill="#F2B630"/><path d="M20 10 30 16v12l-10 6-10-6V16z" fill="#13284B"/><circle cx="20" cy="22" r="4" fill="#F2B630"/></svg>
+    <div><h1>BIOBUZZ match simulator</h1><p>AUTO from your code, then TeleOp with PS5 controllers – <a href="index.html">AUTO simulator</a> · <a href="teleop.html">TeleOp simulator</a></p></div>
+  </div>
+  <div class="clock"><span class="phase" id="phase">PRACTICE</span><span class="time" id="ctime">2:00</span></div>
+  <div class="topright"><span class="pill" id="padPill">No controller</span><div class="chip red"><span>Red</span><b id="sRed">0</b></div><div class="chip blue"><span>Blue</span><b id="sBlue">0</b></div></div>
+</header>
+
+<main class="app">
+  <section class="col" aria-label="Robots">
+    <div class="sect-title">Robots</div>
+    <p class="hint">For each team: turn on its robot, upload its AUTO code, pick its controllers and set what each PS5 button does. Code stays in this open page only.</p>
+    <div id="slots" class="col"></div>
+    <input type="file" id="fileInput" accept=".java,.txt,.kt,.csv" multiple hidden>
+  </section>
+
+  <section class="col" aria-label="Field">
+    <div class="stage" id="stage">
+      <div class="fsscore" aria-hidden="true"><div style="background:#13213Aee;border:1px solid #2A3D5F"><b id="fsTime">2:00</b><span id="fsPhase">PRACTICE</span></div><div style="background:#C72F35eb"><b id="fsRed">0</b><span>Red</span></div><div style="background:#2B5FCCeb"><b id="fsBlue">0</b><span>Blue</span></div></div>
+      <div class="fieldwrap" id="fieldwrap"><canvas id="field" aria-label="BIOBUZZ field"></canvas></div>
+      <div class="banner" id="banner"></div>
+      <div class="bar">
+        <div class="grp">
+          <button class="btn gold" id="btnMatch">Start full match</button>
+          <button class="btn" id="btnTele" title="Robots start parked and empty; each garden-side hive cell has already tipped">TeleOp only (2:00)</button>
+          <button class="btn" id="btnSkip" disabled>Skip ▸▸</button>
+          <button class="btn" id="btnStop" disabled>Stop</button>
+          <button class="btn" id="btnFull" title="Full screen (Esc to leave)">Full screen</button>
+          <button class="btn" id="btnSound" title="Spoken field cues, like “Drivers, pick up your controllers”">Sound: on</button>
+        </div>
+        <div class="grp">
+          <span>View from</span>
+          <div class="seg" id="views" role="group" aria-label="View the field from"><button data-v="aud" aria-pressed="true">Audience</button><button data-v="red">Red drivers</button><button data-v="blue">Blue drivers</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="practiceNote">Practice: drive with the game elements on the field and no clock. <b>Start full match</b> runs a 2:30 match like the real field: AUTO from 2:30 to 2:00 (everyone’s code), an 8-second transition (“Drivers, pick up your controllers… 3, 2, 1”), then TeleOp from 2:00 to 0:00. <b>TeleOp only</b> starts as if AUTO went well: each alliance has 1 tip and every robot LEAVE and PARK, with the spilled elements on the field and 1 NECTAR per alliance entered (the rest at 1:00, G426).</p>
+  </section>
+
+  <section class="col" aria-label="Score, controllers and status">
+    <div class="card">
+      <div class="sect-title" style="margin-bottom:4px">Score <span class="hint" id="scoreNote">if the match ended now</span></div>
+      <table class="sc"><thead><tr><th></th><th class="r">Red</th><th class="b">Blue</th></tr></thead><tbody id="scoreBody"></tbody></table>
+    </div>
+    <div class="card">
+      <details id="defBox"><summary class="sect-title" style="cursor:pointer;list-style:none">Defense rules <span class="hint">▸ change</span></summary>
+        <p class="hint" style="margin:6px 0">Robots push each other – heavier robots (and lower drive RPM) push harder. When an opponent is touching a robot as it launches, its shots go in this often:</p>
+        <div class="maptab" style="grid-template-columns:1fr auto;padding:0;gap:5px 8px" id="defForm"></div>
+        <p class="hint" style="margin:6px 0 0">Pins (G421): pushing an opponent into a wall, the hive frame, a flower or another robot so it can’t move counts as a PIN – a MAJOR FOUL after 3 s, and another every 3 s after that.</p>
+      </details>
+    </div>
+    <div class="card">
+      <div class="sect-title" style="margin-bottom:6px">Controllers</div>
+      <div class="pads" id="pads"></div>
+      <p class="hint" style="margin-top:6px">Plug a PS5 controller in with USB-C, or pair it with Bluetooth, then press any button on it. No controller? Choose <b>Keyboard</b> on a robot card.</p>
+      <p class="hint" id="padCap" style="margin-top:4px"></p>
+    </div>
+    <div class="card">
+      <div class="sect-title" style="margin-bottom:4px">Live controller <select id="padView" aria-label="Controller to show" style="font-size:13px;max-width:170px"></select></div>
+      <svg id="ps5" viewBox="0 0 400 250" role="img" aria-label="PS5 controller – pressed buttons light up"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card">
+      <div class="sect-title" style="margin-bottom:6px">Robot status <select id="statSel" aria-label="Robot to show" style="font-size:13px;max-width:170px"></select></div>
+      <div class="stat" id="stat"></div>
+      <div class="sect-title" style="margin:10px 0 4px;font-size:16px">Driver Hub <span class="hint">your code’s telemetry</span></div>
+      <div id="hub" class="hub"></div>
+    </div>
+    <div class="card">
+      <div class="sect-title" style="margin-bottom:4px">Match events</div>
+      <ul id="log"></ul>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgResults" aria-labelledby="resTitle">
+  <h2 id="resTitle">Match results</h2>
+  <div id="resBody"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="btnResClose">Close</button><button class="btn gold" id="btnResAgain">Play again</button></div>
+</dialog>
+
+<!--SHARED-->
+<!--ENGINE-->
+<!--JAVARUN-->
+
+<script>
+(function(){
+'use strict';
+const TELE_ONLY=window.PAGE_MODE==='teleop';
+const DEG=Math.PI/180,TAU=Math.PI*2,GRAV=386,FRIC=36;const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const wrapA=a=>{a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI;};
+const rnd=Math.random;
+
+/* ---------- settings and field: the AUTO simulator's, including anything changed there in this browser ---------- */
+let autoSaved=null;try{autoSaved=JSON.parse(localStorage.getItem('bbsim.v1')||'null');}catch(e){}
+const CFG=Object.assign({},window.DEFAULT_SETTINGS,(autoSaved&&autoSaved.settings)||{});CFG.cap=4;
+const LAYOUT=Object.assign(JSON.parse(JSON.stringify(window.DEFAULT_LAYOUT)),(autoSaved&&autoSaved.layout)||{});
+const SLOTS=[{id:'RA',al:'red',label:'Red audience',def:[-11.5,-63.25,90]},{id:'RR',al:'red',label:'Red rear',def:[-11.5,63.25,-90]},
+  {id:'BA',al:'blue',label:'Blue audience',def:[11.5,-63.25,90]},{id:'BR',al:'blue',label:'Blue rear',def:[11.5,63.25,-90]}];
+const ROBOT=CFG.size||17.5;
+const BR=BB.BALL_R;
+const FLOWER_MID=4.0, FLOWER_TOP=21.5;   // in.: the scoring volume runs from the middle ring (≈4 in., above the retrieval opening) to the top ring
+const AUTO_S=30,TRANS_S=8,TELE_S=120;
+const other=al=>al==='red'?'blue':'red';
+
+/* ---------- PS5 controller ---------- */
+const BUTTONS=[
+  {k:'cross',i:0,name:'Cross',ftc:'cross / a',g:'✕'},{k:'circle',i:1,name:'Circle',ftc:'circle / b',g:'○'},
+  {k:'square',i:2,name:'Square',ftc:'square / x',g:'□'},{k:'triangle',i:3,name:'Triangle',ftc:'triangle / y',g:'△'},
+  {k:'l1',i:4,name:'L1',ftc:'left_bumper',g:'L1',sq:1},{k:'r1',i:5,name:'R1',ftc:'right_bumper',g:'R1',sq:1},
+  {k:'l2',i:6,name:'L2',ftc:'left_trigger',g:'L2',sq:1},{k:'r2',i:7,name:'R2',ftc:'right_trigger',g:'R2',sq:1},
+  {k:'up',i:12,name:'D-pad up',ftc:'dpad_up',g:'▲',sq:1},{k:'down',i:13,name:'D-pad down',ftc:'dpad_down',g:'▼',sq:1},
+  {k:'left',i:14,name:'D-pad left',ftc:'dpad_left',g:'◀',sq:1},{k:'right',i:15,name:'D-pad right',ftc:'dpad_right',g:'▶',sq:1},
+  {k:'l3',i:10,name:'L3 (press left stick)',ftc:'left_stick_button',g:'L3',sq:1},{k:'r3',i:11,name:'R3 (press right stick)',ftc:'right_stick_button',g:'R3',sq:1},
+  {k:'create',i:8,name:'Create',ftc:'share / back',g:'Create',wide:1},{k:'options',i:9,name:'Options',ftc:'options / start',g:'Options',wide:1},
+  {k:'touchpad',i:17,name:'Touchpad (press)',ftc:'touchpad',g:'Pad',wide:1}];
+const ACTIONS=[['none','—'],
+  ['intakeToggle','Intake on/off'],['intakeHold','Intake (hold)'],['intakeOn','Intake on'],['intakeOff','Intake off'],['intakeReverse','Intake reverse (hold) – spits out'],
+  ['flyToggle','Flywheel on/off'],['flyHold','Flywheel (hold)'],['flyOn','Flywheel on'],['flyOff','Flywheel off'],['launch','Launch volley'],
+  ['placeP','Place POLLEN in flower'],['placeN','Place NECTAR in flower'],
+  ['turretLeft','Turret 90° left'],['turretCenter','Turret straight ahead'],['turretRight','Turret 90° right'],
+  ['turretNudgeL','Turret left (hold)'],['turretNudgeR','Turret right (hold)'],
+  ['barToggle','Flower bar down/up'],['barDown','Flower bar down'],['barUp','Flower bar up'],['barHold','Flower bar down (hold)'],
+  ['slowHold','Slow mode (hold)'],['slowToggle','Slow mode on/off'],
+  ['fieldToggle','Field-centric on/off'],['resetHeading','Reset heading']];
+const ACT=Object.fromEntries(ACTIONS);
+const STICKS=[['leftDrive','Left drives, right turns'],['rightDrive','Right drives, left turns'],['none','Not used']];
+const DEFAULT_DRIVER={sticks:'leftDrive',map:{cross:'barToggle',circle:'intakeReverse',square:'placeP',triangle:'flyToggle',l1:'intakeToggle',r1:'placeN',l2:'slowHold',r2:'launch',
+  up:'turretCenter',down:'none',left:'turretLeft',right:'turretRight',l3:'none',r3:'none',create:'fieldToggle',options:'resetHeading',touchpad:'none'}};
+const DEFAULT_OPERATOR={sticks:'none',map:Object.fromEntries(BUTTONS.map(b=>[b.k,'none']))};
+
+/* ---------- robot cards (numbers start from the AUTO simulator's cards in this browser) ---------- */
+const autoCard=i=>autoSaved&&autoSaved.slots&&autoSaved.slots[i]||{};
+const newRobot=i=>{const a=autoCard(i);return{enabled:i===0,teamNum:a.teamNum||'',teamName:a.teamName||'',driverPad:i===0?'0':'none',operatorPad:'none',
+  driveRpm:a.driveRpm??435,wheelMm:a.wheelMm??104,weightLb:a.weightLb??30,fieldCentric:true,slow:0.4,
+  preload:a.preload??4,canNectar:a.canNectar!==false,canShoot:a.canShoot!==false,flowerT:a.flowerT??1.8,gardenT:a.gardenT??1.2,
+  spinupT:a.spinupT??0.8,shoot4:a.shoot4??1.6,shooterType:a.shooterType||'turret',turretDeg:a.turretDeg??270,turretSwing:0.75,turretAim:'presets',
+  fwRpm:a.fwRpm??2400,fwAng:a.fwAng??55,fwAdj:a.fwAdj!==false,barMove:0.55,needBar:false,
+  driver:JSON.parse(JSON.stringify(DEFAULT_DRIVER)),operator:JSON.parse(JSON.stringify(DEFAULT_OPERATOR))};};
+let ST={view:'aud',robots:SLOTS.map((d,i)=>newRobot(i))};
+try{const o=JSON.parse(localStorage.getItem('bbteleop.v1')||'null');if(o&&o.robots&&o.robots.length===4){ST.view=o.view||'aud';if(o.defense)ST.defense=o.defense;ST.robots=o.robots.map((r,i)=>{const m=Object.assign(newRobot(i),r);
+  m.driver=Object.assign(JSON.parse(JSON.stringify(DEFAULT_DRIVER)),r.driver||{});m.driver.map=Object.assign({},DEFAULT_DRIVER.map,(r.driver||{}).map||{});
+  m.operator=Object.assign(JSON.parse(JSON.stringify(DEFAULT_OPERATOR)),r.operator||{});m.operator.map=Object.assign({},DEFAULT_OPERATOR.map,(r.operator||{}).map||{});return m;});}}catch(e){}
+const save=()=>{try{localStorage.setItem('bbteleop.v1',JSON.stringify(ST));}catch(e){}};
+/* PRIVACY: uploaded AUTO code lives only in this open page - never saved. */
+const CODE=SLOTS.map(()=>({code:'',file:'',plan:null,tele:null}));   // tele: {file, read} - the TeleOp code itself is not kept
+/*TELEREADER*/
+/*TELERUN*/
+const robotName=i=>{const s=ST.robots[i];return(s.teamName||'').trim()||((s.teamNum||'').trim()?'Team '+s.teamNum.trim():SLOTS[i].label);};
+window.addEventListener('beforeunload',e=>{if(CODE.some(c=>c.code.trim()||c.tele)){e.preventDefault();e.returnValue='';}});
+
+const MAX_PADS=8;   // 2 per team x 4 teams
+const PAD_OPTS=[['none','No controller'],...Array.from({length:MAX_PADS},(_,k)=>[String(k),'Controller '+(k+1)]),['kb','Keyboard']];
+function glyph(b){return`<span class="glyph${b.sq?' sq':''}${b.wide?' wide':''}">${b.g}</span>`;}
+function mapTable(i,role){const m=ST.robots[i][role];
+  return`<div class="maptab"><span class="bn">Sticks</span><select data-role="${role}" data-f="sticks" aria-label="${role} sticks">${STICKS.map(([v,l])=>`<option value="${v}" ${m.sticks===v?'selected':''}>${l}</option>`).join('')}</select>`+
+    BUTTONS.map(b=>`<span class="bn" title="${b.name} – FTC code: gamepad.${b.ftc}">${glyph(b)}${b.sq||b.wide?'':`<span>${b.name}</span>`}</span><select data-role="${role}" data-b="${b.k}" aria-label="${role} ${b.name}">${ACTIONS.map(([v,l])=>`<option value="${v}" ${m.map[b.k]===v?'selected':''}>${l}</option>`).join('')}</select>`).join('')+'</div>';}
+function codeLine(i){const c=CODE[i];const s=ST.robots[i];if(!s.enabled)return['','Not in this match'];
+  if(!c.code.trim())return['warn','No AUTO code – this robot sits still in AUTO, then you drive it.'];
+  const p=c.plan;if(!p||p.format==='error')return['warn',(p&&p.warnings[0]&&p.warnings[0].msg)||'Couldn’t read this code'];
+  const moves=p.ops.filter(o=>o.op==='motion'||o.op==='turn').length,shots=p.ops.filter(o=>o.op==='act'&&o.act.k==='shoot').length;
+  const f={roadrunner:'Road Runner',pedro:'Pedro Pathing',pedro3:'Pedro Pathing 3',helper:'FTC helper library',sdk:'FTC SDK sample-style',script:'Sim script',log:'Robot log replay'}[p.format]||'Code';
+  return[p.warnings.length?'warn':'ok',f+': '+(p.format==='log'?p.ops[0].pts.length+' poses':moves+' path'+(moves===1?'':'s'))+', '+(p.visionShoot?'Limelight auto-shoot':shots+' launch'+(shots===1?'':'es'))+(p.warnings.length?' – '+p.warnings.length+' note'+(p.warnings.length===1?'':'s')+' (open the AUTO simulator for details)':'')];}
+function renderSlots(){const box=$('#slots');const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));box.innerHTML='';
+  ST.robots.forEach((s,i)=>{const d=SLOTS[i];const card=document.createElement('article');card.className='slot '+d.al+(s.enabled?'':' off');
+    const num=(id,label,val,min,max,step)=>`<div class="row"><label for="${id}_${i}">${label}</label><input type="number" id="${id}_${i}" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+    const sel=(id,label,val,opts)=>`<div class="row"><label for="${id}_${i}">${label}</label><select id="${id}_${i}" data-k="${id}">${opts.map(([v,l])=>`<option value="${v}" ${String(val)===String(v)?'selected':''}>${l}</option>`).join('')}</select></div>`;
+    const[cl,ct]=codeLine(i);
+    card.innerHTML=`<div class="slot-head"><h3>${esc(d.label)}</h3><label class="switch" style="--al:var(--${d.al})" title="Put this robot in the match"><input type="checkbox" data-k="enabled" ${s.enabled?'checked':''} aria-label="Put ${esc(d.label)} in the match"><span></span></label></div>
+      <div class="row"><input type="text" data-k="teamNum" maxlength="6" placeholder="Team #" value="${esc(s.teamNum||'')}" style="width:74px" aria-label="Team number"><input type="text" data-k="teamName" maxlength="40" placeholder="Team name" value="${esc(s.teamName||'')}" style="flex:1" aria-label="Team name"></div>
+      <div class="row"><span class="codeline" style="flex:1">${TELE_ONLY?'Your <b>TeleOp</b> code (with any helper files)':'Your <b>AUTO</b> and <b>TeleOp</b> code (with any helper files)'}</span><button class="btn" data-a="up" style="font-size:13px;padding:3px 8px">Upload code</button>${CODE[i].code||CODE[i].tele?'<button class="btn" data-a="clear" style="font-size:13px;padding:3px 8px">Clear</button>':''}</div>
+      ${TELE_ONLY?'':`<div class="codeline">AUTO: <b>${esc(CODE[i].file||'none')}</b></div>
+      <div class="codeline ${cl}">${esc(ct)}</div>`}
+      ${teleBlock(i,open)}
+      ${sel('driverPad','Driver controller (gamepad1)',s.driverPad,PAD_OPTS)}
+      ${sel('operatorPad','Operator controller (gamepad2)',s.operatorPad,PAD_OPTS)}
+      ${codeRuns(i)?'<div class="codeline">Your TeleOp code decides what every button and stick does.</div>':`<details class="map" data-k="drv${i}" ${open.has('drv'+i)?'open':''}><summary>Driver buttons (gamepad1)</summary>${mapTable(i,'driver')}</details>
+      <details class="map" data-k="op${i}" ${open.has('op'+i)?'open':''}><summary>Operator buttons (gamepad2)</summary>${mapTable(i,'operator')}</details>`}
+      <details class="map" data-k="bld${i}" ${open.has('bld'+i)?'open':''}><summary>Robot build and timing</summary><div class="maptab" style="grid-template-columns:1fr;gap:5px">
+        ${sel('canNectar','Handles',s.canNectar?'1':'0',[['1','POLLEN and NECTAR'],['0','POLLEN only']])}
+        ${sel('canShoot','Launches',s.canShoot?'1':'0',[['1','Yes – into the hive'],['0','No']])}
+        ${sel('preload','4 preloaded POLLEN',s.preload,[[4,'All 4 in the robot'],[3,'3 in robot, 1 on tiles'],[2,'2 in robot, 2 on tiles'],[1,'1 in robot, 3 on tiles'],[0,'All 4 on tiles']])}
+        ${num('flowerT','Seconds to pull 4 POLLEN from a flower',s.flowerT,0.2,10,0.1)}
+        ${num('gardenT','Seconds to intake 4 from the floor',s.gardenT,0.2,10,0.1)}
+        ${sel('needBar','Flower bar must be down to pull from a flower',s.needBar?'1':'0',[['0','No'],['1','Yes']])}
+        ${num('barMove','Seconds for the flower bar to go down or up',s.barMove,0,3,0.05)}
+        ${num('spinupT','Seconds for the flywheel to reach speed',s.spinupT,0,5,0.1)}
+        ${num('shoot4','Seconds to launch all 4',s.shoot4,0.2,8,0.1)}
+        ${num('fwRpm','Flywheel RPM (max)',s.fwRpm,300,6000,50)}
+        ${num('fwAng','Launch angle (° above level)',s.fwAng,20,80,1)}
+        ${sel('fwAdj','Flywheel adjusts its speed for distance',s.fwAdj?'1':'0',[['1','Yes'],['0','No']])}
+        ${sel('shooterType','Shooter',s.shooterType,[['turret','Turret'],['front','Fixed – intake side'],['back','Fixed – opposite intake']])}
+        ${s.shooterType==='turret'?num('turretDeg','Turret rotation, total degrees',s.turretDeg,10,360,5)+num('turretSwing','Seconds for the turret to swing end to end',s.turretSwing,0.1,5,0.05)+sel('turretAim','Turret aiming in TeleOp',s.turretAim,[['presets','Driver buttons (presets)'],['auto','Auto-aims at our up cell (camera)']]):''}
+        ${sel('driveRpm','Drive motor RPM',s.driveRpm,[[223,'223 RPM'],[312,'312 RPM'],[435,'435 RPM'],[1150,'1150 RPM']])}
+        ${sel('wheelMm','goBILDA mecanum wheel',s.wheelMm,[[96,'96 mm'],[104,'104 mm'],[140,'140 mm']])}
+        ${num('weightLb','Robot weight (lb)',s.weightLb,5,42,0.5)}
+        ${sel('fieldCentric','Driving starts',s.fieldCentric?'1':'0',[['1','Field-centric'],['0','Robot-centric']])}
+        ${num('slow','Slow mode speed (0–1)',s.slow,0.1,1,0.05)}
+      </div></details>`;
+    card.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.tagName==='DETAILS')return;
+      el.addEventListener('change',()=>{let v=el.type==='checkbox'?el.checked:el.value;
+        if(['driveRpm','wheelMm','preload'].includes(k))v=+v;
+        if(['fieldCentric','canNectar','canShoot','fwAdj','needBar'].includes(k))v=v==='1';
+        if(el.type==='number'){v=parseFloat(v);if(!isFinite(v)){el.value=s[k];return;}v=clamp(v,+el.min,+el.max);}
+        s[k]=v;save();if(['enabled','shooterType'].includes(k)){if(phase==='practice')practice();renderSlots();}else if(['driverPad','operatorPad'].includes(k)&&CODE[i].tele)renderSlots();renderPads();fillSelects();});});
+    card.querySelectorAll('select[data-role]').forEach(el=>el.addEventListener('change',()=>{const m=s[el.dataset.role];if(el.dataset.f==='sticks')m.sticks=el.value;else m.map[el.dataset.b]=el.value;save();legendSig='';}));
+    bindTele(card,i);
+    card.querySelector('[data-a=up]').onclick=()=>{uploadTarget=i;$('#fileInput').click();};
+    const cb=card.querySelector('[data-a=clear]');if(cb)cb.onclick=()=>{CODE[i]={code:'',file:'',plan:null,tele:null};if(PROG[i]&&PROG[i].P)PROG[i].P.stop();PROG[i]=null;if(phase==='practice')practice();renderSlots();legendSig='';};
+    card.addEventListener('dragover',e=>{e.preventDefault();});
+    card.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)loadFiles(i,e.dataTransfer.files);});
+    box.appendChild(card);});}
+let uploadTarget=0;
+$('#fileInput').addEventListener('change',e=>{if(e.target.files.length)loadFiles(uploadTarget,e.target.files);e.target.value='';});
+/* One upload takes AUTO and TeleOp files together: @TeleOp files go to TeleOp, @Autonomous files to AUTO,
+   and files with neither (Shooter.java, Intake.java ...) go to both. */
+async function loadFiles(i,files){const arr=[...files];const texts=await Promise.all(arr.map(f=>f.text()));
+  const all=arr.map((f,k)=>({name:f.name,text:texts[k],kind:/@TeleOp\b/.test(texts[k])?'tele':/@Autonomous\b/.test(texts[k])?'auto':'helper'}));
+  if(!all.some(x=>x.kind!=='helper')){for(const x of all)if(/\bgamepad[12]\s*\./.test(x.text)&&/\b(loop|runOpMode|opModeIsActive)\b/.test(x.text)&&!/followPath|trajectory|actionBuilder|Actions\.runBlocking/i.test(x.text))x.kind='tele';}
+  const helpers=all.filter(x=>x.kind==='helper');const autos=all.filter(x=>x.kind==='auto'),teles=all.filter(x=>x.kind==='tele');
+  const autoSet=autos.length?autos.concat(helpers):(teles.length?[]:helpers);const msgs=[];
+  if(autoSet.length){const autoRank=t=>/@Autonomous\b/.test(t)?0:(/\bextends\s+(Linear)?OpMode\b|runOpMode|followPath|actionBuilder|trajectoryBuilder/.test(t)?1:2);const order=autoSet.slice().sort((a,b)=>autoRank(a.text)-autoRank(b.text));
+    const code=order.map(o=>o.text).join('\n\n');let plan;try{plan=BB.compile(code,{origin:'auto',rot:0,alliance:SLOTS[i].al});}catch(e){plan={ops:[],warnings:[{msg:'Couldn’t read this code: '+e.message}],format:'error',start:null};}
+    CODE[i].code=code;CODE[i].file=autoSet.map(f=>f.name).join(', ');CODE[i].plan=plan;msgs.push('AUTO code loaded – '+CODE[i].file);}
+  if(teles.length){const set=teles.concat(helpers.filter(x=>!/followPath|PathChain|BezierLine|BezierCurve|actionBuilder|trajectoryBuilder|TrajectorySequence/.test(x.text)));let read;try{read=readTeleOp(set);}catch(e){read={driver:{sticks:'none',map:{}},operator:{sticks:'none',map:{}},rows:[],notes:[{msg:'Couldn’t read this TeleOp: '+e.message,where:''}],settings:{},used:{}};}
+    const runSet=teles.concat(helpers);CODE[i].tele={file:runSet.map(f=>f.name).join(', '),read,files:runSet.map(f=>({name:f.name,text:f.text}))};applyTele(i,read);compileTele(i);{const c=CODE[i].tele.comp;const om=opmOf(i);msgs.push(om&&!c.errors.length?'TeleOp “'+om.name+'” loaded – it runs when practice or a match starts':'TeleOp loaded'+(c.errors.length?' with '+c.errors.length+' error'+(c.errors.length===1?'':'s')+' – see the robot card':''));}}
+  ST.robots[i].enabled=true;save();if(phase==='practice')practice();renderSlots();renderPads();fillSelects();legendSig='';for(const m of msgs)logEv(robotName(i)+': '+m);}
+/* the TeleOp code fills in the button menus and driving settings (teams can still change any of them) */
+function applyTele(i,rd){const s=ST.robots[i];
+  for(const role of['driver','operator']){if(role==='operator'&&!rd.used.operator&&rd.used.driver){s.operator={sticks:'none',map:Object.fromEntries(BUTTONS.map(b=>[b.k,'none']))};continue;}
+    if(!rd.used[role])continue;s[role]={sticks:rd[role].sticks,map:Object.fromEntries(BUTTONS.map(b=>[b.k,rd[role].map[b.k]||'none']))};}
+  if(rd.settings.fieldCentric!=null)s.fieldCentric=rd.settings.fieldCentric;if(rd.settings.slow)s.slow=clamp(rd.settings.slow,0.1,1);if(rd.settings.turretAim)s.turretAim=rd.settings.turretAim;
+}
+
+/* ---------- controllers ---------- */
+const keys=new Set();
+window.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,dialog'))return;keys.add(e.code);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('blur',()=>keys.clear());
+const KB={cross:'KeyF',circle:'KeyR',square:'KeyV',triangle:'KeyT',l1:'KeyQ',r1:'KeyE',l2:'ShiftLeft',r2:'Space',up:'Digit2',down:'Digit4',left:'Digit1',right:'Digit3',l3:'KeyZ',r3:'KeyX',create:'KeyC',options:'KeyO',touchpad:'KeyP'};
+function keyboardPad(){const ax=(n,p)=>(keys.has(p)?1:0)-(keys.has(n)?1:0);
+  return{id:'Keyboard',kb:true,axes:[ax('KeyA','KeyD'),ax('KeyW','KeyS'),ax('KeyJ','KeyL'),ax('KeyI','KeyK')],btn:Object.fromEntries(BUTTONS.map(b=>[b.k,keys.has(KB[b.k])?1:0]))};}
+let pads=[],lastPadSig='';
+/* Controller numbers 1-8 stay with a controller while it's connected (browsers can renumber them, and Firefox's
+   numbers keep growing after reconnects). Chrome and Edge only ever report 4 controllers; Firefox reports all of them. */
+const slotOf=new Map();
+const CHROMIUM=!/firefox|fxios/i.test(navigator.userAgent)&&/chrome|chromium|edg\//i.test(navigator.userAgent);
+const isSony=id=>/054c|sony|dualsense|wireless controller/i.test(id);
+function readBtn(x){return x?(typeof x==='object'?Math.max(x.value||0,x.pressed?1:0):x):0;}
+function convert(g){const dz=v=>Math.abs(v)<0.06?0:v;
+  if(g.mapping==='standard'||!isSony(g.id))return{id:g.id,mapping:g.mapping,raw:false,axes:g.axes.slice(0,4).map(dz),btn:Object.fromEntries(BUTTONS.map(b=>[b.k,readBtn(g.buttons[b.i])]))};
+  // a PlayStation controller the browser reads without the standard layout (Firefox on some computers): read its own layout
+  const B=g.buttons,A=g.axes,raw={square:0,cross:1,circle:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:8,options:9,l3:10,r3:11,touchpad:13};
+  const btn=Object.fromEntries(BUTTONS.map(b=>[b.k,raw[b.k]!=null?readBtn(B[raw[b.k]]):0]));
+  if(B.length>=18){btn.up=readBtn(B[14]);btn.down=readBtn(B[15]);btn.left=readBtn(B[16]);btn.right=readBtn(B[17]);}
+  else if(A.length>9&&A[9]>=-1.05&&A[9]<=1.05){const d=Math.round((A[9]+1)*3.5)%8;btn.up=[7,0,1].includes(d)?1:0;btn.right=[1,2,3].includes(d)?1:0;btn.down=[3,4,5].includes(d)?1:0;btn.left=[5,6,7].includes(d)?1:0;}
+  return{id:g.id,mapping:g.mapping,raw:true,axes:[A[0]||0,A[1]||0,A[2]||0,A.length>5?A[5]:(A[3]||0)].map(dz),btn};}
+function readPads(){const list=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(g=>g&&g.connected!==false);
+  const live=new Set(list.map(g=>g.index));for(const k of[...slotOf.keys()])if(!live.has(k))slotOf.delete(k);
+  for(const g of list.sort((a,b)=>a.index-b.index)){if(slotOf.has(g.index))continue;const used=new Set(slotOf.values());
+    let n=g.index<MAX_PADS&&!used.has(g.index)?g.index:-1;if(n<0)for(let k=0;k<MAX_PADS;k++)if(!used.has(k)){n=k;break;}if(n>=0)slotOf.set(g.index,n);}
+  pads=Array(MAX_PADS).fill(null);for(const g of list){const n=slotOf.get(g.index);if(n!=null)pads[n]=convert(g);}
+  const sig=pads.map(p=>p?p.id:'-').join('|');if(sig!==lastPadSig){lastPadSig=sig;renderPads();}}
+const padNum=gi=>(slotOf.get(gi)??gi)+1;
+const padFor=v=>v==='kb'?keyboardPad():v==='none'?null:pads[+v]||null;
+const down=(p,k)=>p&&p.btn[k]>0.5;
+window.addEventListener('gamepadconnected',e=>{readPads();logEv('Controller '+padNum(e.gamepad.index)+' connected: '+shortId(e.gamepad.id));renderPads();});
+window.addEventListener('gamepaddisconnected',e=>{logEv('Controller '+padNum(e.gamepad.index)+' disconnected');readPads();renderPads();});
+function shortId(id){if(/054c|sony|dualsense|wireless controller/i.test(id))return /0ce6|0df2|dualsense/i.test(id)?'PS5 DualSense':'PlayStation controller';if(/xbox|045e/i.test(id))return'Xbox controller';return id.replace(/\(.*?\)/g,'').trim().slice(0,32)||'Controller';}
+function renderPads(){const box=$('#pads');const n=pads.filter(Boolean).length;
+  box.innerHTML=pads.map((_,k)=>{const p=pads[k];if(!p)return'';const users=ST.robots.map((s,i)=>s.enabled&&(s.driverPad===String(k)?robotName(i)+' – driver':s.operatorPad===String(k)?robotName(i)+' – operator':null)).filter(Boolean);
+    return`<div class="pad" data-pad="${k}"><span><b>Controller ${k+1}</b> · ${esc(shortId(p.id))}${p.raw?' <span style="color:var(--muted)">(PlayStation layout read directly)</span>':p.mapping!=='standard'?' <span class="warn">(non-standard layout – buttons may be mixed up)</span>':''}</span><span class="who">${esc(users.join(', ')||'not assigned')}</span></div>`;}).join('')||'<div class="hint">No controller found yet. Press a button on it – browsers only show a controller after a button is pressed.</div>';
+  $('#padCap').innerHTML=CHROMIUM?(n>=4?'<span class="warn"><b>Chrome and Edge only see 4 controllers.</b> For up to 8 (a driver and an operator for each of 4 teams), open this page in <b>Firefox</b>.</span>':'Chrome and Edge see up to 4 controllers. For 5–8, open this page in <b>Firefox</b>.'):'Up to 8 controllers – a driver and an operator for each team.';
+  $('#padPill').textContent=n?n+' controller'+(n===1?'':'s'):'No controller';$('#padPill').classList.toggle('on',n>0);fillSelects();}
+
+/* ================= THE MATCH ================= */
+let phase='practice';   // practice | auto | trans | teleop | settle | over
+let simT=0,phaseT0=0,autoRes=null,W=null;
+
+function frameAt(res,t){const F=res.frames;let lo=0,hi=F.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(F[m].t<=t)lo=m;else hi=m-1;}return F[lo];}
+function buildDefs(){return SLOTS.map((d,i)=>{const s=ST.robots[i],a=autoCard(i);return Object.assign({},d,{label:robotName(i),preload:s.preload,canNectar:s.canNectar,shoot4:s.shoot4,shooterType:s.shooterType,turretDeg:s.turretDeg,
+  autoTurn:a.autoTurn!==false,canShoot:s.canShoot,gardenT:s.gardenT,flowerT:s.flowerT,intakeCam:!!a.intakeCam,driveRpm:s.driveRpm,wheelMm:s.wheelMm,fwRpm:s.fwRpm,fwAng:s.fwAng,fwAdj:s.fwAdj,
+  localizer:a.localizer||'pods',weightLb:s.weightLb,servoV:a.servoV??5,servoCfg:a.servoCfg||{},spinupT:s.spinupT});});}
+const EMPTY_PLAN=()=>({ops:[],start:null,warnings:[],format:'empty',origin:'center',servos:[]});
+function runAuto(useCode){const plans=SLOTS.map((d,i)=>ST.robots[i].enabled?(useCode&&CODE[i].plan&&CODE[i].plan.format!=='error'?CODE[i].plan:EMPTY_PLAN()):null);
+  return BB.simulate(plans,Object.assign({},CFG,{seed:(Math.random()*1e6)|0}),LAYOUT,buildDefs());}
+
+/* the live world, started from the AUTO simulation's field at a moment in time */
+function newBot(i,q){const d=SLOTS[i],s=ST.robots[i];return{i,al:d.al,x:q?q.x:d.def[0],y:q?q.y:d.def[1],h:q?q.h:d.def[2]*DEG,vx:0,vy:0,w:0,
+  held:q?(q.held||'').split('').filter(Boolean):[],fc:s.fieldCentric,fwdRef:d.al==='red'?0:Math.PI,slowOn:false,
+  intake:false,rev:false,intakeOn:false,fly:false,flyReadyAt:0,feedPending:false,feedUntil:-1,nextShot:0,turret:q&&q.tu!=null?q.tu/DEG:(s.shooterType==='back'?180:0),turretTgt:0,
+  bar:0,barTgt:0,prev:{},lastFloor:-9,lastPull:-9,nextSpit:0,note:{},lastHitT:-9,touch:{},stuck:false,pinnedBy:null};}
+function worldFrom(res,tRob,tRest,auto){const fR=frameAt(res,tRob),fX=frameAt(res,tRest);
+  const w={t:0,robots:SLOTS.map((d,i)=>ST.robots[i].enabled?newBot(i,fR.R.find(q=>q.i===i)):null),balls:[],flights:[],hives:{},flowers:[],NA:{red:fX.NA.red,blue:fX.NA.blue},
+    allow:{red:0,blue:0},nextToss:{red:0,blue:0},fouls:{red:0,blue:0},tipsTele:{red:0,blue:0},auto:auto||{red:{tip:0,leave:0,park:0,tips:0},blue:{tip:0,leave:0,park:0,tips:0}},sixty:false};
+  for(let k=0;k<fX.B.length;k+=4)w.balls.push({type:fX.B[k+3]===0?'P':fX.B[k+3]===1?'R':'B',x:fX.B[k],y:fX.B[k+1],z:fX.B[k+2],vx:0,vy:0,vz:0,air:fX.B[k+2]>BR.R+0.2});
+  for(const al of['red','blue']){const H=fX.H[al];const th0=(H.up==='rear'?1:-1)*BB.HIVE.tilt;
+    w.hives[al]={al,x:LAYOUT.hiveX[al],up:H.up,theta:H.th,cells:{rear:H.rear.split('').filter(Boolean),audience:H.aud.split('').filter(Boolean)},tipping:H.tip>=0,tipT0:-(Math.max(0,H.tip)*CFG.tipDur),from:th0,to:-th0,spilled:H.tip>=0.86};}
+  w.flowers=LAYOUT.flowers.map((f,k)=>({x:f.x,y:f.y,stack:Array(fX.FL[k]).fill('P'),timer:{}}));
+  return w;}
+
+/* ---------- live physics ---------- */
+function physics(i){const s=ST.robots[i];const vFull=(s.driveRpm/60)*Math.PI*(s.wheelMm/25.4)*(CFG.driveEff??0.82);
+  return{vFull,accel:120*clamp(30/(s.weightLb||30),0.6,1.3),wMax:270*DEG*clamp(vFull/55,0.6,1.6)};}
+const LEGS=[-1,1].map(sg=>{const lx=sg*BB.HIVE.legX,ly=BB.HIVE.legY;return[[lx-0.6,-ly],[lx+0.6,-ly],[lx+0.6,ly],[lx-0.6,ly]];});
+const FLOWER_BOX=LAYOUT.flowers.map(f=>{const R=BB.FLOWER_R;return[[f.x-R,f.y-R],[f.x+R,f.y-R],[f.x+R,f.y+R],[f.x-R,f.y+R]];});
+function blocked(r,x,y,h){const C=BB.corners(x,y,h,ROBOT,ROBOT);
+  if(C.some(c=>Math.abs(c[0])>72||Math.abs(c[1])>72))return'wall';
+  if(LEGS.some(l=>BB.polyOverlap(C,l)))return'hive frame';
+  if(FLOWER_BOX.some(l=>BB.polyOverlap(C,l)))return'flower';
+  return null;}
+function move(r,dt){const nx=r.x+r.vx*dt,ny=r.y+r.vy*dt,nh=r.h+r.w*dt;const hit=blocked(r,nx,ny,nh);
+  if(!hit){r.x=nx;r.y=ny;r.h=nh;return;}
+  if(!blocked(r,nx,r.y,r.h)){r.x=nx;r.vy*=0.2;}else if(!blocked(r,r.x,ny,r.h)){r.y=ny;r.vx*=0.2;}else{r.vx*=0.2;r.vy*=0.2;}
+  if(!blocked(r,r.x,r.y,nh))r.h=nh;else r.w=0;
+  if(W.t-r.lastHitT>2.5&&hit==='hive frame'){r.lastHitT=W.t;logEv(robotName(r.i)+' bumps into the hive frame'+(Math.hypot(r.vx,r.vy)>30?' (G417 risk at speed)':''),Math.hypot(r.vx,r.vy)>30?'foul':'');}}
+
+/* ---------- robot-to-robot contact: pushing, defense, pins ----------
+   Robots push each other instead of stopping dead. How hard a robot pushes comes from its weight (traction) and,
+   a little, its drive gearing (lower RPM = more torque). A robot pushed into a wall, the hive frame or a flower
+   can't give way, so the pusher stops - that's how PINS happen (G421: no more than 3 s). */
+const DEF_DEFAULT={similar:25,heavy:75,light:10,band:15,big:40,pins:true};
+function strength(i){const s=ST.robots[i];return(s.weightLb||30)*Math.pow(clamp(312/(s.driveRpm||312),0.3,1.6),0.25);}
+function mtv(A,B){let best=null;for(const P of[A,B])for(let k=0;k<4;k++){const a=P[k],b=P[(k+1)%4];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const L=Math.hypot(nx,ny);nx/=L;ny/=L;
+    let a0=Infinity,a1=-Infinity,b0=Infinity,b1=-Infinity;for(const q of A){const d=q[0]*nx+q[1]*ny;a0=Math.min(a0,d);a1=Math.max(a1,d);}for(const q of B){const d=q[0]*nx+q[1]*ny;b0=Math.min(b0,d);b1=Math.max(b1,d);}
+    const o=Math.min(a1-b0,b1-a0);if(o<=0)return null;if(!best||o<best.d)best={d:o,nx,ny};}
+  return best;}
+function resolveRobots(dt){const R=W.robots.filter(Boolean);
+  for(let it=0;it<3;it++)for(let a=0;a<R.length;a++)for(let b=a+1;b<R.length;b++){const A=R[a],B=R[b];if(Math.hypot(A.x-B.x,A.y-B.y)>ROBOT*1.45)continue;
+    const m=mtv(BB.corners(A.x,A.y,A.h,ROBOT,ROBOT),BB.corners(B.x,B.y,B.h,ROBOT,ROBOT));if(!m)continue;
+    let nx=m.nx,ny=m.ny;if((B.x-A.x)*nx+(B.y-A.y)*ny<0){nx=-nx;ny=-ny;}   // n points from A to B
+    // how hard each drives into the other (fraction of its top speed) and how strongly (traction ~ weight)
+    const PA=physics(A.i),PB=physics(B.i);const sA=strength(A.i),sB=strength(B.i);
+    const uA=clamp(((A.tvx||0)*nx+(A.tvy||0)*ny)/PA.vFull,-1,1),uB=clamp(-((B.tvx||0)*nx+(B.tvy||0)*ny)/PB.vFull,-1,1);
+    const HOLD=0.55;   // a robot that isn't driving still resists (brake mode, wheel friction)
+    const FA=sA*(uA>0.05?uA:HOLD*(1-Math.min(1,Math.abs(uA)))),FB=sB*(uB>0.05?uB:HOLD*(1-Math.min(1,Math.abs(uB))));
+    const pushA=uA>0.05,pushB=uB>0.05;
+    // can either give way? (pressed against a wall, the hive frame, a flower)
+    const bBlocked=!!blocked(B,B.x+nx*0.6,B.y+ny*0.6,B.h),aBlocked=!!blocked(A,A.x-nx*0.6,A.y-ny*0.6,A.h);
+    let vc;   // the pair's common speed along n
+    if(pushA&&FA>FB&&!bBlocked)vc=PA.vFull*uA*(FA-FB)/FA;
+    else if(pushB&&FB>FA&&!aBlocked)vc=-PB.vFull*uB*(FB-FA)/FB;
+    else vc=0;
+    const va=A.vx*nx+A.vy*ny,vb=B.vx*nx+B.vy*ny;
+    if(va>vc){A.vx+=(vc-va)*nx;A.vy+=(vc-va)*ny;}
+    if(vb<vc){B.vx+=(vc-vb)*nx;B.vy+=(vc-vb)*ny;}
+    // separate them: the side that's losing (or can give way) moves
+    const d=m.d+0.02;let fA=0.5,fB=0.5;if(vc>0.5)fA=0,fB=1;else if(vc<-0.5)fA=1,fB=0;else if(pushA&&!pushB)fA=0,fB=1;else if(pushB&&!pushA)fA=1,fB=0;
+    if(bBlocked&&fB)fA=1,fB=0;if(aBlocked&&fA&&!bBlocked)fA=0,fB=1;
+    if(fA&&!blocked(A,A.x-nx*d*fA,A.y-ny*d*fA,A.h)){A.x-=nx*d*fA;A.y-=ny*d*fA;}else if(fA&&!blocked(B,B.x+nx*d,B.y+ny*d,B.h)){B.x+=nx*d;B.y+=ny*d;}
+    if(fB&&!blocked(B,B.x+nx*d*fB,B.y+ny*d*fB,B.h)){B.x+=nx*d*fB;B.y+=ny*d*fB;}else if(fB&&!blocked(A,A.x-nx*d,A.y-ny*d,A.h)){A.x-=nx*d;A.y-=ny*d;}
+    A.touch[B.i]=W.t;B.touch[A.i]=W.t;
+    A.trap=A.trap||{};B.trap=B.trap||{};A.trap[B.i]=aBlocked&&pushB&&!(pushA&&FA>FB*1.05)?W.t:A.trap[B.i];B.trap[A.i]=bBlocked&&pushA&&!(pushB&&FB>FA*1.05)?W.t:B.trap[A.i];
+    if(A.al!==B.al&&Math.abs(va-vb)>35&&W.t-(A.lastRam||-9)>1.5&&W.t-(B.lastRam||-9)>1.5){A.lastRam=B.lastRam=W.t;
+      const ram=va>-vb?A:B,hitR=ram===A?B:A;logEv(robotName(ram.i)+' hits '+robotName(hitR.i)+' hard ('+Math.round(Math.abs(va-vb))+' in./s) – fine in normal play, but repeated high-speed ramming that causes damage is a foul (G419)');}}
+  pinCheck(dt);}
+/* who is "in contact" with an opponent right now (for shots) */
+const touching=(r,o)=>W.t-(r.touch[o.i]??-9)<0.25;
+function defenseMake(r){const D=Object.assign({},DEF_DEFAULT,ST.defense||{});const opp=W.robots.filter(o=>o&&o.al!==r.al&&touching(r,o));if(!opp.length)return null;
+  const mine=ST.robots[r.i].weightLb||30,theirs=Math.max(...opp.map(o=>ST.robots[o.i].weightLb||30));const rho=mine/theirs;
+  const band=1+D.band/100,big=1+D.big/100;const lerp=(a,b,u)=>a+(b-a)*clamp(u,0,1);let p,how;
+  if(rho>=1/band&&rho<=band){p=D.similar;how='similar weight';}
+  else if(rho>band){p=lerp(D.similar,D.heavy,(rho-band)/(big-band));how=rho>=big?'much heavier than the defender':'heavier than the defender';}
+  else{p=lerp(D.similar,D.light,(1/rho-band)/(big-band));how=1/rho>=big?'much lighter than the defender':'lighter than the defender';}
+  return{p:p/100,how,by:opp.map(o=>robotName(o.i)).join(' and ')};}
+/* G421: a ROBOT may not PIN an opponent for more than 3 s - MAJOR FOUL, plus another every 3 s it goes on */
+function pinCheck(dt){const D=Object.assign({},DEF_DEFAULT,ST.defense||{});W.pins=W.pins||{};
+  for(const A of W.robots){if(!A)continue;for(const B of W.robots){if(!B||B.al===A.al)continue;const key=A.i+'>'+B.i;let P=W.pins[key];
+    const dd=Math.hypot(B.x-A.x,B.y-A.y)||1;
+    const pinning=touching(A,B)&&W.t-((B.trap||{})[A.i]??-9)<0.25;
+    if(!P&&pinning){P=W.pins[key]={t:0,x0:{a:[A.x,A.y],b:[B.x,B.y]},fouls:0,away:0};}
+    if(!P)continue;
+    if(pinning)P.away=0;
+    const sep=dd>=24+ROBOT,moved=Math.hypot(A.x-P.x0.a[0],A.y-P.x0.a[1])>=24||Math.hypot(B.x-P.x0.b[0],B.y-P.x0.b[1])>=24;
+    if(sep||moved){P.away+=dt;if(P.away>3){delete W.pins[key];continue;}}
+    else if(pinning||touching(A,B)){P.t+=dt;}
+    B.pinnedBy=P.t>0.5?{t:P.t,by:A.i}:B.pinnedBy;
+    const n=Math.floor(P.t/3);if(n>P.fouls){P.fouls=n;if(D.pins)foul(A.al,20,robotName(A.i)+' has PINNED '+robotName(B.i)+' for '+(n*3)+' s (G421)');}}}
+  for(const r of W.robots)if(r&&r.pinnedBy&&!Object.keys(W.pins).some(k=>k.endsWith('>'+r.i)))r.pinnedBy=null;}
+const teleLeft=()=>phase==='teleop'?Math.max(0,TELE_S-(simT-phaseT0)):phase==='settle'||phase==='over'?0:TELE_S;
+const live=()=>phase==='teleop'||phase==='practice';
+function note(r,key,text,cls,cool=4){if((r.note[key]??-99)+cool>W.t)return;r.note[key]=W.t;logEv(robotName(r.i)+': '+text,cls);}
+function foul(al,pts,text){if(phase!=='teleop'){logEv(text+' (would be a foul in a match)','foul');return;}W.fouls[other(al)]+=pts;logEv(text+' – '+(pts===20?'MAJOR':'MINOR')+' FOUL: +'+pts+' to '+other(al),'foul');}
+
+function edgeDo(r,act,s){const name=robotName(r.i);
+  switch(act){
+    case'intakeToggle':r.intake=!r.intake;logEv(name+': intake '+(r.intake?'ON':'off'));break;
+    case'flyToggle':if(!s.canShoot)break;r.fly=!r.fly;if(r.fly){r.flyReadyAt=W.t+s.spinupT;logEv(name+': flywheel spinning up ('+s.spinupT+' s)');}else logEv(name+': flywheel stopped');break;
+    case'launch':if(!s.canShoot){note(r,'nolaunch','this robot doesn’t launch');break;}
+      if(r.feedUntil>W.t){note(r,'vol','volley already running','',1);break;}
+      if(!r.held.length){note(r,'empty','nothing to launch','',1);break;}
+      if(!r.fly){r.fly=true;r.flyReadyAt=W.t+s.spinupT;logEv(name+': launch pressed – flywheel was off, spinning up first ('+s.spinupT+' s)');}
+      r.feedPending=true;break;
+    case'placeP':case'placeN':placeInFlower(r,act==='placeP'?'P':'N');break;
+    case'turretLeft':case'turretCenter':case'turretRight':
+      if(s.shooterType!=='turret'){note(r,'noturret','no turret (the shooter is fixed)');break;}
+      if(r.feedUntil>W.t){note(r,'tvol','turret held still – volley running','',1);break;}
+      r.turretTgt=clamp(act==='turretLeft'?90:act==='turretRight'?-90:0,-s.turretDeg/2,s.turretDeg/2);break;
+    case'barToggle':r.barTgt=r.barTgt?0:1;break;
+    case'barDown':r.barTgt=1;break;case'barUp':r.barTgt=0;break;
+    case'intakeOn':if(!r.intake){r.intake=true;logEv(name+': intake ON');}break;
+    case'intakeOff':if(r.intake){r.intake=false;logEv(name+': intake off');}break;
+    case'flyOn':case'flyHold':if(!s.canShoot)break;if(!r.fly){r.fly=true;r.flyReadyAt=W.t+s.spinupT;logEv(name+': flywheel spinning up ('+s.spinupT+' s)');}break;
+    case'flyOff':if(r.fly&&!(r.feedUntil>W.t)){r.fly=false;logEv(name+': flywheel stopped');}break;
+    case'slowToggle':r.slowOn=!r.slowOn;break;
+    case'fieldToggle':r.fc=!r.fc;logEv(name+': '+(r.fc?'field-centric':'robot-centric')+' driving');break;
+    case'resetHeading':r.fwdRef=r.h;logEv(name+': heading reset');break;}}
+
+function placeInFlower(r,want){const s=ST.robots[r.i];const c=Math.cos(r.h),sn=Math.sin(r.h);const fx=r.x+c*(ROBOT/2+3),fy=r.y+sn*(ROBOT/2+3);
+  const f=W.flowers.map(f=>({f,d:Math.hypot(f.x-fx,f.y-fy)})).sort((a,b)=>a.d-b.d)[0];
+  if(!f||f.d>10||Math.abs(wrapA(Math.atan2(f.f.y-r.y,f.f.x-r.x)-r.h))>40*DEG){note(r,'pf','not at a flower – face a flower, close up, to place in its top','',1.5);return;}
+  const k=want==='P'?r.held.indexOf('P'):r.held.findIndex(t=>t!=='P');if(k<0){note(r,'pn','no '+(want==='P'?'POLLEN':'NECTAR')+' to place','',1.5);return;}
+  const t=r.held.splice(k,1)[0];const fl=f.f;const h=fl.stack.reduce((a,e)=>a+BR[e]*2,0);
+  if(h+BR[t]*2>FLOWER_TOP+0.5){W.balls.push({type:t,x:fl.x+(rnd()-.5)*4,y:fl.y-Math.sign(fl.y||1)*4,z:20,vx:(rnd()-.5)*20,vy:-Math.sign(fl.y||1)*20,vz:0,air:true});note(r,'full','that flower is full – it bounced off','',1.5);return;}
+  fl.stack.push(t);logEv(robotName(r.i)+' places '+(t==='P'?'POLLEN':(t==='R'?'red':'blue')+' NECTAR')+' in a flower');
+  if(t!=='P'&&teleLeft()>60)foul(r.al,20,robotName(r.i)+' puts NECTAR in a flower before 1:00 is left (G410)');}
+
+function launchOne(r,s){const type=r.held.shift();const aim=r.h+r.turret*DEG;let best=null;
+  for(const al of['red','blue']){const hv=W.hives[al];const cp=BB.cellPos(hv,hv.up,hv.theta);const tc={x:hv.x,y:cp.y,z:cp.z,side:hv.up,al};const b=Math.atan2(tc.y-r.y,tc.x-r.x);const e=Math.abs(wrapA(b-aim));if(!best||e<best.e)best={tc,e,b,d:Math.hypot(tc.x-r.x,tc.y-r.y),hv};}
+  // a flower's top opening is a target too (elements enter flowers from the top)
+  W.flowers.forEach((fl,k)=>{const b=Math.atan2(fl.y-r.y,fl.x-r.x);const e=Math.abs(wrapA(b-aim));const d=Math.hypot(fl.x-r.x,fl.y-r.y);if(d>6&&e<best.e&&e<7*DEG)best={flower:k,tc:{x:fl.x,y:fl.y,z:FLOWER_TOP+0.5},e,b,d};});
+  const code=r.codeRpm!=null;const k=(CFG.fwExit??0.45)*Math.PI*((CFG.fwDia??96)/25.4)/60;const th=((code&&r.codeAng!=null)?r.codeAng:s.fwAng)*DEG,h0=15;
+  if(best.flower!=null)return launchFlower(r,s,type,best,code,k,th,h0,aim);
+  const{tc,e:aimErr,d,hv}=best;const speed=Math.hypot(r.vx,r.vy);let hit=true,why='';let v=null;
+  const face=tc.side==='rear'?Math.PI/2:-Math.PI/2;const off=Math.abs(wrapA(Math.atan2(r.y-tc.y,r.x-tc.x)-face));
+  const zd=CFG.zoneDepth??36,zw=CFG.zoneWidth??72;const dWall=Math.abs((tc.side==='rear'?72:-72)-r.y),dX=Math.abs(r.x-hv.x);const dz=tc.z-h0;
+  if(code)v=r.codeRpm*k;
+  if(aimErr>7*DEG){hit=false;why='not aimed at an up cell ('+(aimErr/DEG).toFixed(0)+'° off)';}
+  else if(off>(CFG.cone??35)*DEG||dWall>zd||dX>zw/2){hit=false;why='can’t reach the cell’s opening from here';}
+  else if(d<CFG.minR){hit=false;why='too close to the hive';}
+  else{const den=2*Math.cos(th)**2*(d*Math.tan(th)-dz);const vReq=den>0?Math.sqrt(GRAV*d*d/den):Infinity;const rpmReq=vReq/k;
+    if(code){if(r.codeRpm<60){hit=false;why='the flywheel isn’t spinning';}else{const z=h0+d*Math.tan(th)-GRAV*d*d/(2*v*v*Math.cos(th)**2);if(Math.abs(z-tc.z)>6){hit=false;why=(z<tc.z?'falls short':'sails over')+' – '+Math.round(r.codeRpm)+' RPM from '+d.toFixed(0)+' in. (needs about '+(isFinite(rpmReq)?Math.round(rpmReq):'?')+')';}}}
+    else if(!isFinite(vReq)){hit=false;why='launch angle too flat from '+d.toFixed(0)+' in.';v=s.fwRpm*k;}
+    else if(s.fwAdj){if(rpmReq>s.fwRpm){hit=false;why='needs '+Math.round(rpmReq)+' RPM from '+d.toFixed(0)+' in.';v=s.fwRpm*k;}else v=vReq;}
+    else{v=s.fwRpm*k;const z=h0+d*Math.tan(th)-GRAV*d*d/(2*v*v*Math.cos(th)**2);if(Math.abs(z-tc.z)>6){hit=false;why=(z<tc.z?'falls short':'sails over')+' from '+d.toFixed(0)+' in.';}}
+    if(hit){const df=defenseMake(r);
+      if(df){if(rnd()>df.p){hit=false;why='pushed by '+df.by+' while launching ('+df.how+', makes '+Math.round(df.p*100)+'%)';}}
+      else{let acc=CFG.acc;if(speed>8)acc*=0.78;if(rnd()>acc){hit=false;why=speed>8?'missed while moving':'missed';}}}}
+  let x1=tc.x+(rnd()-.5)*5,y1=tc.y+(rnd()-.5)*3.5,z1=tc.z+1,T=0.42+d/165;
+  if(!hit){const reach=clamp(v?v*Math.cos(th)*((v*Math.sin(th)+Math.sqrt((v*Math.sin(th))**2+2*GRAV*13))/GRAV):d*0.8,4,200);
+    x1=clamp(r.x+Math.cos(aim)*reach,-70,70);y1=clamp(r.y+Math.sin(aim)*reach,-70,70);z1=2;if(aimErr<=7*DEG&&/missed|pushed/.test(why)){const a=rnd()*TAU,m=8+rnd()*10;x1=tc.x+Math.cos(a)*m;y1=tc.y+Math.sin(a)*m;z1=tc.z-2;}
+    T=v?Math.max(0.15,Math.hypot(x1-r.x,y1-r.y)/(v*Math.cos(th)||1)):0.6;}
+  W.flights.push({type,x0:r.x,y0:r.y,z0:15,x1,y1,z1,T,t0:W.t,hit,why,al:tc.al,side:tc.side,peak:16+d*0.14,who:r.i});}
+function launchFlower(r,s,type,best,code,k,th,h0,aim){const{tc,d}=best;let hit=true,why='';let v=code?r.codeRpm*k:null;const dz=tc.z-h0;
+  const den=2*Math.cos(th)**2*(d*Math.tan(th)-dz);const vReq=den>0?Math.sqrt(GRAV*d*d/den):Infinity;
+  if(code){if(r.codeRpm<60){hit=false;why='the flywheel isn’t spinning';}else{const z=h0+d*Math.tan(th)-GRAV*d*d/(2*v*v*Math.cos(th)**2);if(Math.abs(z-tc.z)>3){hit=false;why=(z<tc.z?'falls short of':'sails over')+' the flower';}}}
+  else if(!isFinite(vReq)||vReq/k>s.fwRpm){hit=false;why='can’t lob into the flower from here';v=s.fwRpm*k;}
+  else v=vReq;
+  if(hit){const df=defenseMake(r);const p=df?df.p:CFG.acc*0.85*(Math.hypot(r.vx,r.vy)>8?0.78:1);if(rnd()>p){hit=false;why=df?'pushed while launching':'missed the flower';}}
+  let x1=tc.x,y1=tc.y,z1=tc.z,T=0.35+d/180;
+  if(!hit){const a=rnd()*TAU,m=4+rnd()*8;x1=clamp(tc.x+Math.cos(a)*m,-70,70);y1=clamp(tc.y+Math.sin(a)*m,-70,70);z1=2;}
+  W.flights.push({type,x0:r.x,y0:r.y,z0:15,x1,y1,z1,T,t0:W.t,hit,why,flower:best.flower,shooterAl:r.al,peak:10+d*0.1,who:r.i});}
+
+function stepRobot(r,dt){if(PROG[r.i]){stepRobotCode(r,dt,PROG[r.i]);return;}r.codeRpm=null;r.codeAng=null;const s=ST.robots[r.i];const t=W.t;const canDrive=live();
+  const roles=[['driver',padFor(s.driverPad)],['operator',padFor(s.operatorPad)]];
+  let f=0,str=0,turn=0;const held={};
+  for(const[role,p]of roles){if(!p)continue;const m=s[role];
+    if(canDrive&&m.sticks!=='none'){const[ax,ay,bx,by]=p.axes;const L=m.sticks==='leftDrive';f+=-(L?ay:by);str+=(L?ax:bx);turn+=-(L?bx:ax);}
+    for(const b of BUTTONS){const isDown=down(p,b.k);const key=role+b.k;const act=m.map[b.k];
+      if(isDown&&!r.prev[key]&&canDrive&&act&&act!=='none')edgeDo(r,act,s);
+      if(isDown&&act&&canDrive)held[act]=true;r.prev[key]=isDown;}}
+  if(!canDrive){r.intake=false;r.rev=false;}
+  r.rev=!!held.intakeReverse;r.intakeOn=(r.intake||!!held.intakeHold)&&!r.rev;
+  if(held.flyHold)r.flyByHold=true;else if(r.flyByHold){r.flyByHold=false;if(!(r.feedUntil>t)&&!r.feedPending){r.fly=false;}}
+  if(['driver','operator'].some(role=>Object.values(s[role].map).includes('barHold'))){if(held.barHold){r.barTgt=1;r.barByHold=true;}else if(r.barByHold){r.barByHold=false;r.barTgt=0;}}
+  // turret
+  if(s.shooterType==='turret'){if(!(r.feedUntil>t)){const nud=(held.turretNudgeL?1:0)-(held.turretNudgeR?1:0);if(nud)r.turretTgt=clamp(r.turret+nud*s.turretDeg/s.turretSwing*dt*1.5,-s.turretDeg/2,s.turretDeg/2);
+      if(s.turretAim==='auto'&&canDrive){const hv=W.hives[r.al];if(!hv.tipping){const cp=BB.cellPos(hv,hv.up,hv.theta);r.turretTgt=clamp(wrapA(Math.atan2(cp.y-r.y,hv.x-r.x)-r.h)/DEG,-s.turretDeg/2,s.turretDeg/2);}}}
+    const rate=s.turretDeg/Math.max(0.05,s.turretSwing)*dt;const d=r.turretTgt-r.turret;r.turret=Math.abs(d)<=rate?r.turretTgt:r.turret+Math.sign(d)*rate;}
+  else r.turret=s.shooterType==='back'?180:0;
+  {const rate=dt/Math.max(0.01,s.barMove);const d=r.barTgt-r.bar;r.bar=Math.abs(d)<=rate?r.barTgt:r.bar+Math.sign(d)*rate;}
+  // volley: waits for the flywheel, then the feeder runs the whole launch time and can't be stopped
+  if(r.feedPending&&r.fly&&t>=r.flyReadyAt){r.feedPending=false;r.feedUntil=t+s.shoot4;r.nextShot=t;logEv(robotName(r.i)+': volley – launching '+r.held.length);}
+  if(r.feedUntil>t&&r.held.length&&t>=r.nextShot){launchOne(r,s);r.nextShot=t+s.shoot4/4;}
+  if(r.feedUntil>0&&t>=r.feedUntil)r.feedUntil=-1;
+  // drive
+  const P=physics(r.i);const slow=(held.slowHold||r.slowOn)?s.slow:1;
+  const den=Math.max(1,Math.abs(f)+Math.abs(str)+Math.abs(turn));f/=den;str/=den;turn/=den;
+  const ang=r.fc?r.fwdRef:r.h;
+  let tvx=(Math.cos(ang)*f+Math.cos(ang-Math.PI/2)*str)*P.vFull*slow,tvy=(Math.sin(ang)*f+Math.sin(ang-Math.PI/2)*str)*P.vFull*slow;
+  {const c=Math.cos(r.h),sn=Math.sin(r.h);const lf=tvx*c+tvy*sn,ll=(-tvx*sn+tvy*c)*0.85;tvx=lf*c-ll*sn;tvy=lf*sn+ll*c;}
+  const tw=canDrive?turn*P.wMax*slow:0;if(!canDrive){tvx=0;tvy=0;}
+  r.tvx=tvx;r.tvy=tvy;let dvx=tvx-r.vx,dvy=tvy-r.vy;const dv=Math.hypot(dvx,dvy),mx=P.accel*dt*(canDrive?1:2.5);if(dv>mx){dvx*=mx/dv;dvy*=mx/dv;}
+  r.vx+=dvx;r.vy+=dvy;const mw=P.wMax*6*dt;r.w+=clamp(tw-r.w,-mw,mw);
+  move(r,dt);
+  // spitting out (reverse): one element every 0.3 s, out the front
+  if(r.rev&&r.held.length&&t>=r.nextSpit){const ty=r.held.pop();const c=Math.cos(r.h),sn=Math.sin(r.h);W.balls.push({type:ty,x:r.x+c*(ROBOT/2+BR[ty]+0.6),y:r.y+sn*(ROBOT/2+BR[ty]+0.6),z:BR[ty],vx:r.vx+c*45,vy:r.vy+sn*45,vz:0,air:false});r.nextSpit=t+0.3;}}
+
+/* intake, pushing, flowers - for every robot, every step */
+function interact(r,dt){const s=ST.robots[r.i];const c=Math.cos(r.h),sn=Math.sin(r.h),L=ROBOT,Wd=ROBOT;const t=W.t;
+  if(r.intakeOn&&r.held.length<4){const ix=r.x+c*(L/2+2.2),iy=r.y+sn*(L/2+2.2);
+    W.flowers.forEach((f,fi)=>{if(Math.hypot(f.x-ix,f.y-iy)>=4.8||!f.stack.length)return;
+      if(s.needBar&&r.bar<1){note(r,'bar'+fi,'at the flower, but the flower bar isn’t down');return;}
+      if(f.stack[0]!=='P'){note(r,'nb'+fi,'only POLLEN comes out the bottom of a flower (G418) – NECTAR is at the bottom');return;}
+      if(t-r.lastPull>=s.flowerT/4&&r.held.length<4){f.stack.shift();r.held.push('P');r.lastPull=t;}});}
+  for(const b of W.balls){if(b.z>7)continue;const dx=b.x-r.x,dy=b.y-r.y;const lx=dx*c+dy*sn,ly=-dx*sn+dy*c;
+    if(Math.abs(lx)>L/2+5+BR[b.type]||Math.abs(ly)>Wd/2+BR[b.type])continue;
+    const own=b.type==='P'||(b.type==='R'&&r.al==='red')||(b.type==='B'&&r.al==='blue');const takeable=b.type==='P'||(own&&s.canNectar);
+    const inIntake=lx>=0&&lx<=L/2+3.5+BR[b.type]&&Math.abs(ly)<=Wd/2*0.95+BR[b.type]*0.6;
+    if(r.intakeOn&&inIntake&&!b.air){
+      if(!own){note(r,'opn','its intake won’t take opponent NECTAR (G408) – it rolls away','',5);}
+      else if(takeable&&r.held.length<4&&t-r.lastFloor>=s.gardenT/4){r.lastFloor=t;r.held.push(b.type);b.dead=true;continue;}
+      else if(r.held.length>=4)note(r,'full','holding 4 – the intake can’t take more (G407)','',6);}
+    if(Math.abs(lx)<L/2+BR[b.type]&&Math.abs(ly)<Wd/2+BR[b.type]){const px=L/2+BR[b.type]-Math.abs(lx),py=Wd/2+BR[b.type]-Math.abs(ly);let nlx=lx,nly=ly;
+      if(px<py)nlx=Math.sign(lx||1)*(L/2+BR[b.type]+0.05);else nly=Math.sign(ly||1)*(Wd/2+BR[b.type]+0.05);
+      b.x=r.x+nlx*c-nly*sn;b.y=r.y+nlx*sn+nly*c;const nx=px<py?Math.sign(lx||1)*c:-Math.sign(ly||1)*sn,ny=px<py?Math.sign(lx||1)*sn:Math.sign(ly||1)*c;const rv=r.vx*nx+r.vy*ny;
+      b.vx=r.vx+nx*Math.max(0,rv)*0.4+nx*6;b.vy=r.vy+ny*Math.max(0,rv)*0.4+ny*6;}}
+  W.balls=W.balls.filter(b=>!b.dead);}
+
+function stepBalls(dt){for(const b of W.balls){const R=BR[b.type];
+    if(b.air||b.z>R+0.05||b.vz!==0){b.vz-=GRAV*dt;b.z+=b.vz*dt;if(b.z<=R){b.z=R;if(Math.abs(b.vz)>45){b.vz=-b.vz*0.38;b.vx*=0.82;b.vy*=0.82;}else{b.vz=0;b.air=false;}}}
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(!b.air&&b.vz===0){const sp=Math.hypot(b.vx,b.vy);if(sp>0){const ns=Math.max(0,sp-FRIC*dt);b.vx*=ns/sp;b.vy*=ns/sp;}}
+    const lim=72-R;if(b.x>lim){b.x=lim;b.vx=-Math.abs(b.vx)*0.45;}if(b.x<-lim){b.x=-lim;b.vx=Math.abs(b.vx)*0.45;}if(b.y>lim){b.y=lim;b.vy=-Math.abs(b.vy)*0.45;}if(b.y<-lim){b.y=-lim;b.vy=Math.abs(b.vy)*0.45;}
+    if(b.z<24)for(const lx of[-BB.HIVE.legX,BB.HIVE.legX]){if(Math.abs(b.y)<BB.HIVE.legY&&Math.abs(b.x-lx)<R+0.6){const sg=Math.sign(b.x-lx)||1;b.x=lx+sg*(R+0.6);b.vx=sg*Math.abs(b.vx)*0.5;}}
+    for(const f of W.flowers){const d=Math.hypot(b.x-f.x,b.y-f.y),m=R+BB.FLOWER_R-0.6;if(d<m&&d>0&&b.z<22){b.x=f.x+(b.x-f.x)/d*m;b.y=f.y+(b.y-f.y)/d*m;}}}}
+
+function landNectar(w,type,x,y,z0){const R=BR[type];const a=rnd()*TAU,sp=6+rnd()*14;let vx=Math.cos(a)*sp,vy=Math.sin(a)*sp,zz=z0;
+  const bot=w.robots.find(r=>r&&Math.abs(x-r.x)<ROBOT/2+R&&Math.abs(y-r.y)<ROBOT/2+R);
+  if(bot){const out=Math.abs(bot.x)>Math.abs(bot.y)?[-Math.sign(bot.x),0]:[0,-Math.sign(bot.y)];
+    if(out[0]){x=bot.x+out[0]*(ROBOT/2+R+0.6+rnd()*2);vx=out[0]*(8+rnd()*14);vy=(rnd()-0.5)*16;}else{y=bot.y+out[1]*(ROBOT/2+R+0.6+rnd()*2);vy=out[1]*(8+rnd()*14);vx=(rnd()-0.5)*16;}zz=8+rnd()*6;}
+  w.balls.push({type,x:clamp(x,-70,70),y:clamp(y,-70,70),z:zz,vx,vy,vz:-10*rnd(),air:true});}
+function stepFlights(){for(let k=W.flights.length-1;k>=0;k--){const f=W.flights[k];if(W.t-f.t0<f.T)continue;W.flights.splice(k,1);
+    if(f.human){landNectar(W,f.type,f.x1,f.y1,6);continue;}
+    if(f.flower!=null){const fl=W.flowers[f.flower];const nm=f.type==='P'?'POLLEN':(f.type==='R'?'red':'blue')+' NECTAR';
+      if(f.hit){const hgt=fl.stack.reduce((a,e)=>a+BR[e]*2,0);if(hgt+BR[f.type]*2>FLOWER_TOP+0.5){W.balls.push({type:f.type,x:fl.x+(rnd()-.5)*6,y:fl.y+(rnd()-.5)*6,z:20,vx:(rnd()-.5)*30,vy:(rnd()-.5)*30,vz:0,air:true});if(W.robots[f.who])note(W.robots[f.who],'ffull','that flower is full – it bounced off','',1);}
+        else{fl.stack.push(f.type);logEv(robotName(f.who)+' launches '+nm+' into a flower');if(f.type!=='P'&&teleLeft()>60)foul(f.shooterAl,20,robotName(f.who)+' puts NECTAR in a flower before 1:00 is left (G410)');}}
+      else{W.balls.push({type:f.type,x:f.x1,y:f.y1,z:Math.max(f.z1,2),vx:(f.x1-f.x0)/f.T*0.3,vy:(f.y1-f.y0)/f.T*0.3,vz:-20,air:true});if(W.robots[f.who])note(W.robots[f.who],'miss','miss – '+f.why,'',0.8);}
+      continue;}
+    const hv=W.hives[f.al];let hit=f.hit;if(hit&&hv.tipping){hit=false;f.why='the hive was tipping – it bounced off';}if(hit&&hv.up!==f.side){hit=false;f.why='the cell moved';}
+    const nm=f.type==='P'?'POLLEN':'NECTAR';
+    if(hit){hv.cells[hv.up].push(f.type);const mx=BB.cellMix(hv.cells[hv.up]);
+      if(phase!=='practice'||true)logEv((f.al==='red'?'Red':'Blue')+' cell: '+nm+' in ('+mx.N+' NECTAR + '+mx.P+' POLLEN)');
+      if(BB.shouldTip(hv.cells[hv.up],CFG)&&!hv.tipping){hv.tipping=true;hv.tipT0=W.t;hv.from=hv.theta;hv.to=-hv.theta;hv.spilled=false;logEv((f.al==='red'?'Red':'Blue')+' hive is tipping…','tip');}}
+    else{W.balls.push({type:f.type,x:clamp(f.x1,-70,70),y:clamp(f.y1,-70,70),z:Math.max(f.z1,2),vx:(f.x1-f.x0)/f.T*0.3,vy:(f.y1-f.y0)/f.T*0.3,vz:-20,air:true});
+      if(f.who!=null&&W.robots[f.who])note(W.robots[f.who],'miss','miss – '+f.why,'',0.8);}}}
+
+function stepHives(){for(const al of['red','blue']){const hv=W.hives[al];if(!hv.tipping)continue;const u=(W.t-hv.tipT0)/CFG.tipDur;
+    const e=u<0.62?0.1*(u/0.62)**2:0.1+0.9*((u-0.62)/0.38)**2;hv.theta=hv.from+(hv.to-hv.from)*Math.min(1,e);
+    if(!hv.spilled&&u>=0.86){hv.spilled=true;const els=hv.cells[hv.up].splice(0);const cp=BB.cellPos(hv,hv.up,hv.theta);const sg=hv.up==='rear'?1:-1;
+      for(const ty of els)W.balls.push({type:ty,x:hv.x+(rnd()-.5)*14,y:cp.y+(rnd()-.5)*6,z:BB.HIVE.spillZ,vx:(rnd()-.5)*40,vy:sg*(18+rnd()*42),vz:rnd()*25,air:true});}
+    if(u>=1){hv.tipping=false;hv.theta=hv.to;hv.up=hv.up==='rear'?'audience':'rear';
+      const counts=phase!=='practice';if(counts)W.tipsTele[al]++;
+      W.allow[al]++;W.nextToss[al]=Math.max(W.nextToss[al],W.t+(CFG.hpDelay??1.2));
+      logEv((al==='red'?'Red':'Blue')+' hive TIPPED'+(counts?' +20':phase==='practice'?' (practice)':''),'tip');}}}
+
+/* human players: 1 NECTAR per tip of their hive, all the rest with 1:00 left (G426), into their loading zone */
+function stepHumans(){if(phase==='practice'&&!humanPractice)return;const sixty=phase==='teleop'&&teleLeft()<=60;
+  if(sixty&&!W.sixty){W.sixty=true;logEv('1:00 left – human players may enter all their NECTAR; NECTAR may go in flowers (G410, G426)','tip');}
+  for(const al of['red','blue']){if(W.NA[al]<=0||W.t<W.nextToss[al])continue;if(!(W.allow[al]>0||sixty))continue;
+    W.NA[al]--;if(W.allow[al]>0)W.allow[al]--;W.nextToss[al]=W.t+1.5;const hp=BB.humanPos(al,LAYOUT);const z=LAYOUT.lz[al];
+    const tx=clamp(z.x+1.8+rnd()*(z.w-3.6),-70,70),ty=clamp(z.y+1.8+rnd()*(z.h-3.6),-70,70);
+    W.flights.push({type:al==='red'?'R':'B',human:true,x0:hp.x+(al==='red'?3:-3),y0:hp.y+3.5,z0:42,x1:tx,y1:ty,z1:3,T:0.9,t0:W.t,peak:16});
+    logEv((al==='red'?'Red':'Blue')+' human player enters 1 NECTAR into the loading zone – '+W.NA[al]+' left');}}
+let humanPractice=true;
+
+/* ---------- scoring (Table 10-2) ---------- */
+function flowerState(f){let z=0;const els=f.stack.map(t=>{const d=BR[t]*2;const e={t,z0:z,z1:z+d};z+=d;return e;});const inV=els.filter(e=>e.z1>FLOWER_MID&&e.z0<FLOWER_TOP);
+  const nect=inV.filter(e=>e.t!=='P');return{owner:nect.length?(nect[nect.length-1].t==='R'?'red':'blue'):null,bonus:nect.length?(nect[0].t==='R'?'red':'blue'):null,count:inV.length,height:z};}
+function inZone(r,z){return BB.polyOverlap(BB.corners(r.x,r.y,r.h,ROBOT,ROBOT),[[z.x,z.y],[z.x+z.w,z.y],[z.x+z.w,z.y+z.h],[z.x,z.y+z.h]]);}
+function score(){const S={};for(const al of['red','blue']){const a=W.auto[al];const hv=W.hives[al];
+    const cells=(hv.tipping?0:hv.cells[hv.up].length)*2;let fl=0,bonus=0;for(const f of W.flowers){const st=flowerState(f);if(st.owner===al)fl+=st.count*2;if(st.bonus===al)bonus+=5;}
+    const g=LAYOUT.gardens[al];let garden=0;for(const b of W.balls){if(b.z>6)continue;const R=BR[b.type];if(b.x+R>g.x&&b.x-R<g.x+g.w&&b.y+R>g.y&&b.y-R<g.y+g.h)garden++;}
+    let park=0;for(const r of W.robots)if(r&&r.al===al&&inZone(r,LAYOUT.lz[al]))park+=5;
+    const auto=a.tip+a.leave+a.park,tele=W.tipsTele[al]*20;
+    S[al]={auto,autoTip:a.tip,leave:a.leave,autoPark:a.park,teleTip:tele,cells,flowers:fl,bonus,garden,park,fouls:W.fouls[al],tips:(a.tips||0)+W.tipsTele[al]};
+    S[al].total=auto+tele+cells+fl+bonus+garden+park+W.fouls[al];}
+  return S;}
+let scoreSig='';
+function renderScore(){if(!W)return;const S=score();const R=S.red,B=S.blue;$('#sRed').textContent=R.total;$('#sBlue').textContent=B.total;$('#fsRed').textContent=R.total;$('#fsBlue').textContent=B.total;
+  const row=(l,k)=>`<tr><td>${l}</td><td>${R[k]}</td><td>${B[k]}</td></tr>`;
+  const h=row('AUTO (tips, LEAVE, PARK)','auto')+row('TeleOp tips','teleTip')+row('Left in up cell','cells')+row('Owned flowers','flowers')+row('Bottom NECTAR bonus','bonus')+row('Gardens','garden')+row('PARK','park')+row('Opponent fouls','fouls')+`<tr class="total"><td>Total</td><td class="r">${R.total}</td><td class="b">${B.total}</td></tr>`;
+  if(h!==scoreSig){scoreSig=h;$('#scoreBody').innerHTML=h;}
+  $('#scoreNote').textContent=phase==='over'?'final':phase==='practice'?'practice – if the match ended now':'if the match ended now';}
+function showResults(){const S=score();const R=S.red,B=S.blue;const thS=CFG.rpSwarm??16,th1=CFG.rpPoll1??4,th2=CFG.rpPoll2??7;
+  const sw=s=>s.leave+s.autoPark+s.park;const rp=(s,o)=>[sw(s)>=thS?1:0,s.tips>=th1?1:0,s.tips>=th2?1:0,s.total>o.total?3:s.total===o.total?1:0];
+  const rr=rp(R,B),rb=rp(B,R);const win=R.total>B.total?'Red wins':B.total>R.total?'Blue wins':'Tie';
+  const row=(l,a,b)=>`<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
+  $('#resTitle').textContent=win+' '+Math.max(R.total,B.total)+'–'+Math.min(R.total,B.total);
+  $('#resBody').innerHTML=`<table class="sc"><thead><tr><th></th><th class="r">Red</th><th class="b">Blue</th></tr></thead><tbody>
+    ${row('AUTO tips',R.autoTip,B.autoTip)}${row('LEAVE',R.leave,B.leave)}${row('AUTO PARK',R.autoPark,B.autoPark)}${row('TeleOp tips',R.teleTip,B.teleTip)}${row('POLLEN/NECTAR left in up cell',R.cells,B.cells)}
+    ${row('Owned flowers',R.flowers,B.flowers)}${row('Bottom NECTAR bonus',R.bonus,B.bonus)}${row('Gardens',R.garden,B.garden)}${row('TeleOp PARK',R.park,B.park)}${row('Fouls by the other alliance',R.fouls,B.fouls)}
+    <tr class="total"><td>Total</td><td class="r">${R.total}</td><td class="b">${B.total}</td></tr></tbody></table>
+    <div class="rp"><span class="h">Ranking points</span><span class="h r" style="color:var(--red)">Red</span><span class="h" style="color:var(--blue)">Blue</span>
+    <span>SWARM – LEAVE + PARK ≥ ${thS}</span><span>${rr[0]}</span><span>${rb[0]}</span>
+    <span>POLLINATOR 1 – ${th1}+ tips (${R.tips} / ${B.tips})</span><span>${rr[1]}</span><span>${rb[1]}</span>
+    <span>POLLINATOR 2 – ${th2}+ tips</span><span>${rr[2]}</span><span>${rb[2]}</span>
+    <span>WIN 3 / TIE 1</span><span>${rr[3]}</span><span>${rb[3]}</span>
+    <span class="h">Total RP</span><span class="h">${rr.reduce((a,b)=>a+b)}</span><span class="h">${rb.reduce((a,b)=>a+b)}</span></div>
+    <p class="hint" style="margin-top:10px">Scoring per Table 10-2 and RP thresholds from Table 10-3 (most events). Flower scoring assumes the middle ring sits ${FLOWER_MID} in. above the tiles.</p>`;
+  const d=$('#dlgResults');if(!d.open)d.showModal();}
+$('#btnResClose').onclick=()=>$('#dlgResults').close();
+$('#btnResAgain').onclick=()=>{$('#dlgResults').close();startMatch(lastFull);};
+
+/* ---------- match flow ---------- */
+function setBanner(t,sub){const b=$('#banner');if(!t){b.style.display='none';return;}b.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:'');b.style.display='block';}
+let bannerUntil=0;function flash(t,sub,s=2.2){setBanner(t,sub);bannerUntil=simT+s;}
+function setButtons(){const inMatch=phase!=='practice'&&phase!=='over';$('#btnMatch').disabled=inMatch;$('#btnTele').disabled=inMatch;$('#btnSkip').disabled=!(phase==='auto'||phase==='trans');$('#btnStop').disabled=!inMatch;
+  $('#practiceNote').style.display=phase==='practice'?'':'none';}
+function practice(){autoRes=runAuto(false);W=worldFrom(autoRes,0,0,null);phase='practice';setButtons();scoreSig='';progsInit(true);slotsDirty=true;}
+let lastFull=!TELE_ONLY;
+/* TELEOP ONLY: the field as it likely looks after AUTO -
+   every robot parked in its loading zone holding nothing, each alliance's garden-side hive cell already tipped once
+   (its 4 POLLEN + 3 NECTAR lying where they fell on that side of the field), the flowers and gardens as staged. */
+function teleOnlyWorld(){const w=worldFrom(autoRes,0,0,null);W=w;
+  w.balls=[];for(const al of['red','blue'])for(const p of BB.gardenSpots(LAYOUT.gardens[al],al))w.balls.push({type:'P',x:p.x,y:p.y,z:BR.P,vx:0,vy:0,vz:0,air:false});
+  // park: two robots side by side along the loading zone's wall, facing the field
+  for(const al of['red','blue']){const z=LAYOUT.lz[al];const bots=w.robots.filter(r=>r&&r.al===al);const cx=z.x+z.w/2,cy=z.y+z.h/2,m=ROBOT/2+0.3;
+    const xWall=Math.abs(Math.abs(z.x)-72)<0.6?Math.sign(z.x)||-1:Math.abs(Math.abs(z.x+z.w)-72)<0.6?Math.sign(z.x+z.w)||1:0;
+    bots.forEach((r,k)=>{const off=bots.length>1?(k?1:-1)*(ROBOT/2+0.6):0;
+      if(xWall){r.x=xWall*(72-m);r.y=clamp(cy+off,-72+m,72-m);r.h=xWall>0?Math.PI:0;}
+      else{const yWall=Math.sign(cy)||1;r.y=yWall*(72-m);r.x=clamp(cx+off,-72+m,72-m);r.h=yWall>0?-Math.PI/2:Math.PI/2;}
+      r.held=[];r.vx=r.vy=r.w=0;r.fwdRef=al==='red'?0:Math.PI;r.turret=r.turretTgt=ST.robots[r.i].shooterType==='back'?180:0;});}
+  // each hive: its garden-side cell (the one up at the start) has tipped - the other cell is up now and empty
+  for(const al of['red','blue']){const hv=w.hives[al];const gSide=LAYOUT.gardens[al].y+LAYOUT.gardens[al].h/2>0?'rear':'audience';
+    if(hv.up===gSide){hv.cells[gSide]=[];hv.up=gSide==='rear'?'audience':'rear';hv.theta=-hv.theta;hv.from=hv.to=hv.theta;hv.tipping=false;hv.spilled=true;}
+    const sg=gSide==='rear'?1:-1;const els=['P','P','P','P',al==='red'?'R':'B',al==='red'?'R':'B',al==='red'?'R':'B'];
+    // spilled anywhere on the garden-side half of the field
+    for(const t of els){for(let tries=0;tries<400;tries++){const x=-68+rnd()*136,y=sg*(6+rnd()*62);const R=BR[t];
+      if(Math.abs(Math.abs(x)-BB.HIVE.legX)<R+1.5&&Math.abs(y)<BB.HIVE.legY+1)continue;
+      if(w.flowers.some(f=>Math.hypot(f.x-x,f.y-y)<BB.FLOWER_R+R+2))continue;
+      if(w.balls.some(b=>Math.hypot(b.x-x,b.y-y)<BR[b.type]+R+1))continue;
+      if(w.robots.some(r=>r&&Math.abs(r.x-x)<ROBOT/2+R+1.5&&Math.abs(r.y-y)<ROBOT/2+R+1.5))continue;
+      const g=LAYOUT.gardens.red,g2=LAYOUT.gardens.blue;if([g,g2].some(q=>x>q.x-R-1&&x<q.x+q.w+R+1&&y>q.y-R-1&&y<q.y+q.h+R+1))continue;
+      w.balls.push({type:t,x,y,z:R,vx:0,vy:0,vz:0,air:false});break;}}}
+  // G426: each alliance's 1 tip lets its human player enter 1 NECTAR - dropped into the loading zone at the start.
+  // The other 4 wait in the alliance area until 1:00 is left (stepHumans enters them then).
+  for(const al of['red','blue']){const z=LAYOUT.lz[al];w.allow[al]=0;if(w.NA[al]>0){w.NA[al]--;landNectar(w,al==='red'?'R':'B',z.x+1.8+rnd()*(z.w-3.6),z.y+1.8+rnd()*(z.h-3.6),16+rnd()*14);}}
+  // AUTO assumed: each alliance tipped its hive once, and every robot earned LEAVE and AUTO PARK
+  w.auto={};for(const al of['red','blue']){const n=w.robots.filter(r=>r&&r.al===al).length;w.auto[al]={tip:20,leave:3*n,park:5*n,tips:1};}
+  return w;}
+let autoEvIdx=0;
+function startMatch(full){if(!ST.robots.some(s=>s.enabled)){flash('Turn on at least one robot');return;}
+  $('#dlgResults').open&&$('#dlgResults').close();logEl.innerHTML='';
+  progsStop();
+  if(full){autoRes=runAuto(true);phase='auto';phaseT0=simT;autoEvIdx=0;W=null;flash('AUTO','Robots run their uploaded code');say('Go');logEv('Match start – AUTO (2:30)');}
+  else{autoRes=runAuto(false);W=teleOnlyWorld();phase='teleop';phaseT0=simT;flash('TELEOP','Each alliance starts with 1 tip, LEAVE and PARK');
+    logEv('TeleOp only: AUTO is assumed – each alliance tipped its hive once (+20) and every robot earned LEAVE (+3) and PARK (+5). Robots start parked and empty; each garden-side cell’s 4 POLLEN and 3 NECTAR are spread over that half of the field, and each human player has entered the 1 NECTAR earned by that tip (G426) – the other 4 come in when 1:00 is left.');progsInit(true);}
+  lastFull=full;
+  setButtons();scoreSig='';}
+function endAuto(){const sc=autoRes.score;const a={red:Object.assign({},sc.red),blue:Object.assign({},sc.blue)};
+  const f30=frameAt(autoRes,AUTO_S);a.red.tips=f30.H.red.tips;a.blue.tips=f30.H.blue.tips;W=worldFrom(autoRes,AUTO_S,Math.min(AUTO_S,autoRes.tEnd),a);phase='trans';phaseT0=simT;cue.trans=0;setBanner('Drivers, pick up your controllers','AUTO is over – no powered movement until TeleOp (G403)');bannerUntil=0;say('Drivers, pick up your controllers');
+  logEv('AUTO over: Red '+(a.red.tip+a.red.leave+a.red.park)+', Blue '+(a.blue.tip+a.blue.leave+a.blue.park));setButtons();progsInit(false);slotsDirty=true;}
+function startTele(){phase='teleop';phaseT0=simT;cue.t60=cue.t20=false;flash('TELEOP','2:00 – drivers, go!');logEv('TeleOp – 2:00');setButtons();progsStart();slotsDirty=true;}
+function endMatch(){phase='settle';phaseT0=simT;for(const r of W.robots)if(r){r.intake=false;r.rev=false;r.feedPending=false;}flash('Match over','Scoring when everything comes to rest (G404)',3);logEv('0:00 – match over');setButtons();for(const pg of PROG)if(pg&&pg.P&&(pg.P.phase==='run'||pg.P.phase==='init'))pg.P.stop();slotsDirty=true;}
+$('#btnMatch').onclick=()=>startMatch(true);
+$('#btnTele').onclick=()=>startMatch(false);
+$('#btnSkip').onclick=()=>{if(phase==='auto'){endAuto();}else if(phase==='trans'){startTele();}};
+$('#btnStop').onclick=()=>{logEv('Match stopped');practice();setBanner(null);renderScore();};
+
+/* ---------- drawing ---------- */
+const cv=$('#field'),ctx=cv.getContext('2d');let K=4,dpr=1,VB={u0:-96,v1:80,w:192,h:166};
+const toView=(x,y)=>ST.view==='red'?[-y,x]:ST.view==='blue'?[y,-x]:[x,y];
+function viewBox(){const pts=[[-97,-89],[97,-89],[97,82],[-97,82]].map(([x,y])=>toView(x,y));const us=pts.map(p=>p[0]),vs=pts.map(p=>p[1]);return{u0:Math.min(...us),v1:Math.max(...vs),w:Math.max(...us)-Math.min(...us),h:Math.max(...vs)-Math.min(...vs)};}
+const SX=(x,y)=>(toView(x,y)[0]-VB.u0)*K,SY=(x,y)=>(VB.v1-toView(x,y)[1])*K;
+function resize(){VB=viewBox();const wrap=$('#fieldwrap');const full=document.body.classList.contains('fs');const maxH=Math.max(300,window.innerHeight-(full?70:230));
+  const cw=Math.min(wrap.clientWidth,maxH*VB.w/VB.h),ch=cw*VB.h/VB.w;dpr=Math.min(2.5,window.devicePixelRatio||1);cv.style.width=cw+'px';cv.style.height=ch+'px';cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);K=cv.width/VB.w;}
+function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach(([x,y],k)=>k?ctx.lineTo(SX(x,y),SY(x,y)):ctx.moveTo(SX(x,y),SY(x,y)));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=(lw||0.4)*K;ctx.stroke();}}
+const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+function text(s,x,y,size,color,weight,box){ctx.fillStyle=color;ctx.font=`${weight||600} ${size*K}px 'Barlow Condensed',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  let tall=false;if(box){const a=toView(box[0],box[1]),b=toView(box[2],box[3]);tall=Math.abs(a[1]-b[1])>Math.abs(a[0]-b[0]);}
+  ctx.save();ctx.translate(SX(x,y),SY(x,y));if(tall)ctx.rotate(-Math.PI/2);ctx.fillText(s,0,0);ctx.restore();}
+const ballCol=t=>t==='P'?'#F7CB3D':t==='R'?'#E23B41':'#2F67E0';
+function ball(x,y,z,t){const R=BR[t];if(z>R+0.3){ctx.fillStyle='#0006';ctx.beginPath();ctx.arc(SX(x,y),SY(x,y),R*K*0.9,0,7);ctx.fill();}
+  const lift=Math.min(8,(z-R)*0.18);const sx=SX(x,y),sy=SY(x,y)-lift*K;ctx.fillStyle=ballCol(t);ctx.beginPath();ctx.arc(sx,sy,R*K*(1+Math.min(0.5,(z-R)/60)),0,7);ctx.fill();ctx.strokeStyle='#0005';ctx.lineWidth=0.25*K;ctx.stroke();}
+function drawWorld(V){ctx.setTransform(1,0,0,1,0,0);const g=ctx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'#0E1828');g.addColorStop(1,'#0A1220');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+  for(const al of['red','blue']){const A=BB.allianceArea(al,LAYOUT);const c=al==='red'?'#E0393F':'#3470E6';poly(rect(A.x0,A.y0,A.x0+20,A.y1),c+'22',c,1.2);
+    text((al==='red'?'Red':'Blue')+' drivers',A.x0+10,A.c+(A.c>0?-30:30),3.4,al==='red'?'#F38A8E':'#8EB0F8',600,[A.x0,A.y0,A.x0+20,A.y1]);
+    const hp=BB.humanPos(al,LAYOUT);ctx.fillStyle='#E9D3A8';ctx.beginPath();ctx.arc(SX(hp.x,hp.y),SY(hp.x,hp.y),2.2*K,0,7);ctx.fill();
+    const n=V.NA[al];for(let j=0;j<5;j++){const px=A.x0+4+(j%3)*4.4,py=hp.y+(hp.y>0?-1:1)*(8+Math.floor(j/3)*4.3);if(j<n)ball(px,py,1.8,al==='red'?'R':'B');else{ctx.strokeStyle='#ffffff2a';ctx.lineWidth=0.3*K;ctx.beginPath();ctx.arc(SX(px,py),SY(px,py),1.8*K,0,7);ctx.stroke();}}}
+  text('Audience',0,-82.5,3.8,'#BFCBE0',600,[-60,-86,60,-80]);
+  for(let c=0;c<6;c++)for(let r=0;r<6;r++)poly(rect(-72+c*24,-72+r*24,-48+c*24,-48+r*24),(c+r)%2?'#7E848C':'#767C84');
+  ctx.setLineDash([1.2*K,0.9*K]);for(let k=1;k<6;k++){poly([[-72+k*24,-72],[-72+k*24,72]],null,'#5F656D',0.35);poly([[-72,-72+k*24],[72,-72+k*24]],null,'#5F656D',0.35);}ctx.setLineDash([]);
+  poly(rect(-72,-72,72,72),null,'#2A313D',2.2);
+  for(const al of['red','blue']){const c=al==='red'?'#E0393F':'#3470E6';const z=LAYOUT.lz[al];poly(rect(z.x,z.y,z.x+z.w,z.y+z.h),c+'1A',c,1.4);text('Loading zone',z.x+z.w/2,z.y+z.h/2,2.3,'#ffffffcc',600,[z.x,z.y,z.x+z.w,z.y+z.h]);
+    const gd=LAYOUT.gardens[al];poly(rect(gd.x,gd.y,gd.x+gd.w,gd.y+gd.h),c);}
+  for(const L of LEGS)poly(L,'#C9D2E0');poly([[-BB.HIVE.legX,0],[BB.HIVE.legX,0]],null,'#C9D2E0',0.9);
+  for(const b of V.balls)if(b.z<20)ball(b.x,b.y,b.z,b.type);
+  for(const al of['red','blue']){const hv=V.hives[al];const c=al==='red'?'#E0393F':'#3470E6';
+    for(const side of['rear','audience']){const cp=BB.cellPos(hv,side,hv.theta);const isUp=side===hv.up&&!hv.tipping;const hw=BB.HIVE.cellW/2;const hd=BB.HIVE.cellD/2*clamp(0.55+(cp.z-BB.HIVE.pivotZ)/BB.HIVE.armR*0.45,0.35,1);
+      poly(rect(hv.x-hw,cp.y-hd,hv.x+hw,cp.y+hd),isUp?c+'d0':c+'66',isUp?'#F2B630':'#00000055',isUp?0.6:0.3);
+      const els=hv.cells[side]||[];els.forEach((t,k)=>{const col=k%6,row=Math.floor(k/6);const px=hv.x-hw+2.4+col*3.1,py=cp.y+(row-0.5)*3;ctx.fillStyle=ballCol(t);ctx.beginPath();ctx.arc(SX(px,py),SY(px,py),(t==='P'?1.1:1.4)*K,0,7);ctx.fill();});}}
+  V.flowers.forEach(f=>{const st=flowerState(f);ctx.fillStyle=st.owner?(st.owner==='red'?'#E0393F':'#3470E6'):'#F3F0E6';for(let k=0;k<6;k++){const a=k*Math.PI/3;const px=f.x+Math.cos(a)*1.9,py=f.y+Math.sin(a)*1.9;ctx.beginPath();ctx.arc(SX(px,py),SY(px,py),1.4*K,0,7);ctx.fill();}
+    ctx.fillStyle='#F7CB3D';ctx.beginPath();ctx.arc(SX(f.x,f.y),SY(f.x,f.y),1.5*K,0,7);ctx.fill();
+    const cnt=f.stack.length;const lab=cnt+(f.stack.some(t=>t!=='P')?' ('+f.stack.filter(t=>t!=='P').length+'N)':'');const ox=f.x>60?-7:f.x<-60?7:0,oy=f.y>60?-7:f.y<-60?7:0;text(lab,f.x+ox,f.y+oy,2.6,'#fff',700);});
+  for(const r of V.robots)if(r)drawBot(r);
+  for(const r of V.robots)if(r)drawLabel(r);
+  for(const b of V.balls)if(b.z>=20)ball(b.x,b.y,b.z,b.type);
+  for(const f of V.flights)ball(f.x,f.y,f.z,f.type);}
+function drawBot(r){const s=ST.robots[r.i];const L=ROBOT,c=r.al==='red'?'#E0393F':'#3470E6',dk=r.al==='red'?'#6E1A1E':'#16306B';
+  poly(BB.corners(r.x,r.y,r.h,L,L),dk,c,0.9);
+  if(W&&r.touch&&W.robots.some(o=>o&&o.al!==r.al&&touching(r,o)))poly(BB.corners(r.x,r.y,r.h,L+1.6,L+1.6),null,'#FB8A4C',0.7);
+  const at=(lx,ly)=>[r.x+Math.cos(r.h)*lx-Math.sin(r.h)*ly,r.y+Math.sin(r.h)*lx+Math.cos(r.h)*ly];
+  poly([at(L/2-1.2,-L/2+1),at(L/2-1.2,L/2-1),at(L/2+0.6,L/2-1),at(L/2+0.6,-L/2+1)],r.intakeOn?'#F2B630':r.rev?'#FB8A4C':'#2B3446');
+  if(r.bar>0.01){const off=L/2+0.8+r.bar*2.6;poly([at(off,-L/2+0.5),at(off,L/2-0.5),at(off+1.1,L/2-0.5),at(off+1.1,-L/2+0.5)],r.bar>=1?'#E9D3A8':'#E9D3A888','#3B2F22',0.3);}
+  (r.held||[]).forEach((t,k)=>{const p=at(-L/2+3+k*3.2,-L/2+2.6);ctx.fillStyle=ballCol(t);ctx.beginPath();ctx.arc(SX(...p),SY(...p),(t==='P'?1.1:1.4)*K,0,7);ctx.fill();});
+  const tc=at(-1,0);const ta=r.h+(r.turret||0)*DEG;const ready=r.fly&&(W?W.t:0)>=r.flyReadyAt;
+  ctx.beginPath();ctx.arc(SX(...tc),SY(...tc),4.2*K,0,7);ctx.fillStyle='#1B2433';ctx.fill();ctx.lineWidth=0.9*K;ctx.strokeStyle=ready?'#4CC98A':r.fly?'#F2B630':'#55637F';ctx.stroke();
+  const end=[tc[0]+Math.cos(ta)*7.5,tc[1]+Math.sin(ta)*7.5];ctx.strokeStyle=r.feedUntil>(W?W.t:0)?'#F2B630':'#DDE5F2';ctx.lineWidth=1.6*K;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(SX(...tc),SY(...tc));ctx.lineTo(SX(...end),SY(...end));ctx.stroke();ctx.lineCap='butt';
+}
+function drawLabel(r){if(r.pinnedBy&&r.pinnedBy.t>0.5){const p=[r.x,r.y];text('PIN '+r.pinnedBy.t.toFixed(1)+' s',p[0],p[1]-ROBOT*0.62-6,2.6,r.pinnedBy.t>=3?'#FB8A4C':'#F2B630',700);}
+  const s=ST.robots[r.i];const L=ROBOT,c=r.al==='red'?'#E0393F':'#3470E6';const at=(lx,ly)=>[r.x+Math.cos(r.h)*lx-Math.sin(r.h)*ly,r.y+Math.sin(r.h)*lx+Math.cos(r.h)*ly];
+  const lab=(s.teamNum||'').trim()||SLOTS[r.i].id;const lp=at(0,0);ctx.font=`700 ${3*K}px 'Barlow Condensed',sans-serif`;const tw=ctx.measureText(lab).width+1.6*K;
+  const lx=SX(...lp),ly=SY(...lp)-(L*0.62+2)*K;ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(lx-tw/2,ly-2*K,tw,4*K,1*K);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,lx,ly+0.1*K);}
+/* an AUTO frame in the same shape as the live world, for drawing */
+function viewOfFrame(fr){const V={robots:[null,null,null,null],balls:[],flights:[],hives:{},flowers:[],NA:fr.NA};
+  for(const q of fr.R)V.robots[q.i]={i:q.i,al:SLOTS[q.i].al,x:q.x,y:q.y,h:q.h,turret:(q.tu||0)/DEG,held:(q.held||'').split('').filter(Boolean),intakeOn:q.in,fly:q.fly,flyReadyAt:0,feedUntil:-1,bar:0};
+  for(let k=0;k<fr.B.length;k+=4)V.balls.push({type:fr.B[k+3]===0?'P':fr.B[k+3]===1?'R':'B',x:fr.B[k],y:fr.B[k+1],z:fr.B[k+2]});
+  for(let k=0;k<fr.F.length;k+=4)V.flights.push({type:fr.F[k+3]===0?'P':fr.F[k+3]===1?'R':'B',x:fr.F[k],y:fr.F[k+1],z:fr.F[k+2]});
+  for(const al of['red','blue']){const H=fr.H[al];V.hives[al]={x:LAYOUT.hiveX[al],up:H.up,theta:H.th,tipping:H.tip>=0,cells:{rear:H.rear.split('').filter(Boolean),audience:H.aud.split('').filter(Boolean)}};}
+  V.flowers=LAYOUT.flowers.map((f,k)=>({x:f.x,y:f.y,stack:Array(fr.FL[k]).fill('P')}));return V;}
+function viewOfWorld(){const V={robots:W.robots,balls:W.balls,flights:W.flights.map(f=>{const u=Math.min(1,(W.t-f.t0)/f.T);return{type:f.type,x:f.x0+(f.x1-f.x0)*u,y:f.y0+(f.y1-f.y0)*u,z:f.z0+(f.z1-f.z0)*u+f.peak*4*u*(1-u)};}),hives:W.hives,flowers:W.flowers,NA:W.NA};return V;}
+
+/* ---------- controller picture, status ---------- */
+const PS5_POS={l2:[78,22,'r',44,14],r2:[322,22,'r',44,14],l1:[78,42,'r',44,10],r1:[322,42,'r',44,10],create:[128,62,'r',16,8],options:[272,62,'r',16,8],touchpad:[200,74,'r',104,52],
+  up:[96,96,'d'],down:[96,136,'d'],left:[76,116,'d'],right:[116,116,'d'],triangle:[304,94,'c'],cross:[304,138,'c'],square:[282,116,'c'],circle:[326,116,'c'],l3:[150,168,'s'],r3:[250,168,'s'],ps:[200,150,'p']};
+function buildPs5(){const sv=$('#ps5');
+  sv.innerHTML=`<path d="M70 40 Q90 30 130 34 L270 34 Q310 30 330 40 Q372 58 384 132 Q394 196 372 222 Q352 240 330 226 Q300 200 286 188 L114 188 Q100 200 70 226 Q48 240 28 222 Q6 196 16 132 Q28 58 70 40Z" fill="#E9EDF3" stroke="#B8C2D2" stroke-width="2"/><path d="M120 186 L280 186 L268 206 Q200 214 132 206Z" fill="#1E2430"/>`+
+  Object.entries(PS5_POS).map(([k,[x,y,t,w,h]])=>{if(t==='r')return`<rect data-b="${k}" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${Math.min(h/2,8)}" fill="#2B3446"/>`;
+    if(t==='d')return`<rect data-b="${k}" x="${x-11}" y="${y-11}" width="22" height="22" rx="4" fill="#2B3446"/>`;if(t==='c')return`<circle data-b="${k}" cx="${x}" cy="${y}" r="12" fill="#2B3446"/>`;
+    if(t==='s')return`<circle cx="${x}" cy="${y}" r="24" fill="#1E2430"/><circle data-b="${k}" data-stick="${k}" cx="${x}" cy="${y}" r="15" fill="#3A4558" stroke="#55637F" stroke-width="2"/>`;return`<circle data-b="${k}" cx="${x}" cy="${y}" r="7" fill="#2B3446"/>`;}).join('')+
+  [['triangle','△'],['cross','✕'],['square','□'],['circle','○'],['up','▲'],['down','▼'],['left','◀'],['right','▶'],['l1','L1'],['r1','R1'],['l2','L2'],['r2','R2']].map(([k,g])=>{const[x,y]=PS5_POS[k];return`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" pointer-events="none">${g}</text>`;}).join('');}
+let legendSig='';
+function drawLegend(){const v=$('#padView').value;const users=[];ST.robots.forEach((s,i)=>{if(!s.enabled)return;if(s.driverPad===v)users.push([i,'driver']);if(s.operatorPad===v)users.push([i,'operator']);});
+  const p=padFor(v);const sig=v+'|'+users.map(u=>u.join()).join(';')+'|'+(p?BUTTONS.map(b=>down(p,b.k)?1:0).join(''):'');if(sig===legendSig)return;legendSig=sig;
+  if(!users.length){$('#legend').innerHTML=`<span class="k" style="grid-column:1/-1">This controller isn’t assigned to a robot yet – choose it on a robot card.</span>`;return;}
+  let h='';for(const[i,role]of users){const m=ST.robots[i][role];h+=`<span class="k" style="grid-column:1/-1;font-weight:600;color:var(--ink)">${esc(robotName(i))} – ${role}</span>`;
+    if(m.sticks!=='none')h+=`<span class="k">Sticks</span><span>${esc(STICKS.find(s=>s[0]===m.sticks)[1])}</span>`;
+    const rows=(CODE[i].tele&&CODE[i].tele.read.rows)||[];for(const b of BUTTONS){const a=m.map[b.k];if(!a||a==='none')continue;const on=p&&down(p,b.k);const src=rows.find(r=>r.who===role&&r.b===b.k&&r.a===a);h+=`<span class="k${on?' on':''}">${esc(b.name)}</span><span class="${on?'on':''}">${esc(ACT[a])}${src?` <span class="k" style="font-weight:400">· line ${src.line}</span>`:''}</span>`;}}
+  $('#legend').innerHTML=h;}
+function drawPs5(){const p=padFor($('#padView').value);const sv=$('#ps5');
+  for(const el of sv.querySelectorAll('[data-b]')){const k=el.dataset.b;const on=p&&k!=='ps'&&down(p,k);el.setAttribute('fill',on?'#F2B630':(el.dataset.stick?'#3A4558':'#2B3446'));}
+  for(const[k,ax,ay]of[['l3',0,1],['r3',2,3]]){const el=sv.querySelector(`[data-stick="${k}"]`);const[x,y]=PS5_POS[k];el.setAttribute('cx',x+(p?p.axes[ax]*9:0));el.setAttribute('cy',y+(p?p.axes[ay]*9:0));}}
+function fillSelects(){const pv=$('#padView'),cur=pv.value||'0';const opts=[...pads.map((p,k)=>k).filter(k=>pads[k]).map(k=>[String(k),'Controller '+(k+1)]),['kb','Keyboard']];
+  if(!opts.some(o=>o[0]==='0'))opts.unshift(['0','Controller 1']);pv.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
+  const ss=$('#statSel'),sc=ss.value;ss.innerHTML=ST.robots.map((s,i)=>s.enabled?`<option value="${i}" ${String(i)===sc?'selected':''}>${esc(robotName(i))}</option>`:'').join('');legendSig='';}
+$('#padView').addEventListener('change',()=>{legendSig='';});
+$('#statSel').addEventListener('change',()=>{hubSig='';statSig='';});
+let statSig='';
+function drawStat(){const i=+$('#statSel').value;const s=ST.robots[i];const r=W&&W.robots[i];if(!s||!s.enabled||!r){const h='<span class="k">'+(phase==='auto'?'Running its AUTO code…':'No robot on the field.')+'</span>';if(h!==statSig){statSig=h;$('#stat').innerHTML=h;}return;}
+  const P=physics(i);const t=W.t;const ready=r.fly&&t>=r.flyReadyAt;const nm=x=>x==='P'?'POLLEN':x==='R'?'red NECTAR':'blue NECTAR';
+  const rows=[['Holding',r.held.length?r.held.map(nm).join(', '):'nothing'],['Speed',`${Math.hypot(r.vx,r.vy).toFixed(0)} in./s <span class="k">(top ${P.vFull.toFixed(0)})</span>`],
+    ['Driving',(r.fc?'Field-centric':'Robot-centric')+(r.slowOn?' · slow':'')],['Intake',r.intakeOn?'<span class="ok">ON</span>':r.rev?'<span class="warn">reverse</span>':'off'],
+    ['Flywheel',!r.fly?'off':ready?'<span class="ok">at speed</span>':`spinning up – ${(r.flyReadyAt-t).toFixed(1)} s`],
+    ['Volley',r.feedUntil>t?`<span class="warn">launching – ${(r.feedUntil-t).toFixed(1)} s</span>`:r.feedPending?'waiting for the flywheel':'—'],
+    ...(s.shooterType==='turret'?[['Turret',(Math.abs(r.turret)<0.5?'straight ahead':Math.abs(r.turret).toFixed(0)+'° '+(r.turret>0?'left':'right'))+(Math.abs(r.turret-r.turretTgt)>0.5?' (moving)':'')]]:[]),
+    ['Flower bar',r.bar>=1?'down':r.bar<=0?'up':(r.barTgt?'going down':'going up')]];
+  const h=rows.map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join('');if(h!==statSig){statSig=h;$('#stat').innerHTML=h;}}
+const logEl=$('#log');
+/* field cues (manual Table 9-1): spoken when the browser can, and shown on the field */
+const cue={trans:0,t60:false,t20:false};let soundOn=true;try{soundOn=localStorage.getItem('bbteleop.sound')!=='off';}catch(e){}
+function say(t){if(!soundOn||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u);}catch(e){}}
+function transCues(left){const n=Math.ceil(left);if(n<=3&&n>=1&&cue.trans!==n){cue.trans=n;setBanner('Drivers, pick up your controllers',String(n));bannerUntil=0;say(String(n));}}
+function teleCues(left){if(left<=60&&!cue.t60){cue.t60=true;flash('1:00','FLOWER ownership unlocked – human players may enter all their NECTAR',3);}
+  if(left<=20&&!cue.t20){cue.t20=true;flash('0:20','Final 20 seconds',2.5);}}
+function matchClock(){if(phase==='auto')return fmtC(AUTO_S+TELE_S-(simT-phaseT0));if(phase==='trans')return fmtC(Math.max(0,TRANS_S-(simT-phaseT0)));if(phase==='teleop'||phase==='settle'||phase==='over')return fmtC(teleLeft());return'—';}
+const fmtC=s=>fmt(Math.max(0,Math.ceil(s-1e-6)));
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function logEv(text,cls){const li=document.createElement('li');li.innerHTML=`<time>${matchClock()}</time><span class="${cls||''}">${esc(text)}</span>`;logEl.prepend(li);while(logEl.children.length>150)logEl.lastChild.remove();}
+
+/* ---------- views, full screen ---------- */
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.view=b.dataset.v;save();$('#views').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));resize();});
+$('#views').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===ST.view));
+$('#btnFull').onclick=async()=>{const on=!document.body.classList.contains('fs');
+  if(on){try{if($('#stage').requestFullscreen)await $('#stage').requestFullscreen();}catch(e){}if(!document.fullscreenElement)document.body.classList.add('fs');}
+  else{document.body.classList.remove('fs');if(document.fullscreenElement)try{await document.exitFullscreen();}catch(e){}}setTimeout(resize,60);};
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)document.body.classList.add('fs');else document.body.classList.remove('fs');setTimeout(resize,60);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fs')&&!document.fullscreenElement){document.body.classList.remove('fs');setTimeout(resize,60);}});
+
+/* ---------- main loop ---------- */
+let lastTs=null,SPEED=1;
+function frame(ts){if(lastTs==null)lastTs=ts;const dt=Math.min(0.05,(ts-lastTs)/1000)*SPEED;lastTs=ts;simT+=dt;
+  readPads();pads.forEach((p,k)=>{if(!p)return;const act=BUTTONS.some(b=>down(p,b.k))||p.axes.some(a=>Math.abs(a)>0.3);const el=document.querySelector(`.pad[data-pad="${k}"]`);if(el)el.classList.toggle('flash',act);});
+  let clock='2:00',ph='PRACTICE';
+  if(phase==='auto'){const at=simT-phaseT0;
+    while(autoEvIdx<autoRes.events.length&&autoRes.events[autoEvIdx].t<=Math.min(at,AUTO_S)){const e=autoRes.events[autoEvIdx++];if(['tip','score','rule'].includes(e.kind)&&!/LEAVE|PARK/.test(e.text))logEv(e.text,e.kind==='rule'?'foul':e.kind==='tip'?'tip':'');}
+    if(at>=AUTO_S)endAuto();else{drawWorld(viewOfFrame(frameAt(autoRes,at)));clock=fmtC(AUTO_S+TELE_S-at);ph='AUTO';
+      const sc=frameAt(autoRes,at).SC;$('#sRed').textContent=sc.red.tip+(sc.red.final?sc.red.leave+sc.red.park:0);$('#sBlue').textContent=sc.blue.tip+(sc.blue.final?sc.blue.leave+sc.blue.park:0);}}
+  if(phase!=='auto'&&W){const sub=Math.max(4,Math.ceil(dt/0.006)),h=dt/sub;for(let k=0;k<sub;k++){W.t+=h;CLK+=h;progTick(h);for(const r of W.robots)if(r){stepRobot(r,h);interact(r,h);}resolveRobots(h);stepBalls(h);stepFlights();stepHives();stepHumans();}
+    if(phase==='trans'){const left=TRANS_S-(simT-phaseT0);clock=fmtC(Math.max(0,left));ph='TRANSITION';transCues(left);if(left<=0)startTele();}
+    else if(phase==='teleop'){const left=teleLeft();clock=fmtC(left);teleCues(left);ph=left<=60?'TELEOP – ENDGAME':'TELEOP';if(left<=0)endMatch();}
+    else if(phase==='settle'){clock='0:00';ph='SCORING';const busy=W.flights.length||W.hives.red.tipping||W.hives.blue.tipping||W.balls.some(b=>b.air||Math.hypot(b.vx,b.vy)>1);
+      if(simT-phaseT0>1.5&&(!busy||simT-phaseT0>6)){phase='over';setButtons();logEv('Final: Red '+score().red.total+', Blue '+score().blue.total,'tip');renderScore();showResults();}}
+    else if(phase==='over'){clock='0:00';ph='FINAL';}
+    drawWorld(viewOfWorld());renderScore();}
+  if(bannerUntil&&simT>bannerUntil){bannerUntil=0;setBanner(null);}
+  $('#ctime').textContent=clock;$('#phase').textContent=ph;$('#fsTime').textContent=clock;$('#fsPhase').textContent=ph;
+  drawPs5();drawLegend();drawStat();drawHub();
+  if(slotsDirty&&simT-(window.__lastSlots||0)>0.5&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#slots select,#slots input'))){slotsDirty=false;window.__lastSlots=simT;renderSlots();}
+  requestAnimationFrame(frame);}
+
+function renderDefense(){const D=Object.assign({},DEF_DEFAULT,ST.defense||{});const F=[['similar','Similar weight (%)',0,100,1],['heavy','Launching robot much heavier (%)',0,100,1],['light','Launching robot much lighter (%)',0,100,1],['band','“Similar” means within (% weight)',0,100,1],['big','“Much” heavier/lighter means (% weight) or more',1,300,1]];
+  $('#defForm').innerHTML=F.map(([k,l,mn,mx,st])=>`<label for="df_${k}" style="font-size:13px;color:var(--muted)">${l}</label><input type="number" id="df_${k}" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${D[k]}" style="width:70px">`).join('')+
+    `<label for="df_pins" style="font-size:13px;color:var(--muted)">Call PIN fouls</label><select id="df_pins" data-k="pins"><option value="1" ${D.pins?'selected':''}>Yes</option><option value="0" ${D.pins?'':'selected'}>No</option></select>`;
+  $('#defForm').querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.k;ST.defense=Object.assign({},DEF_DEFAULT,ST.defense||{});
+    if(k==='pins')ST.defense.pins=el.value==='1';else{let v=parseFloat(el.value);if(!isFinite(v)){el.value=ST.defense[k];return;}v=clamp(v,+el.min,+el.max);el.value=v;ST.defense[k]=v;}save();}));}
+if(TELE_ONLY){$('#btnMatch').style.display='none';$('#btnSkip').style.display='none';$('#btnTele').textContent='Start 2:00 TeleOp';$('#btnTele').classList.add('gold');
+  $('#practiceNote').innerHTML='Practice: drive with the game elements on the field and no clock. <b>Start 2:00 TeleOp</b> starts as if AUTO went well: each alliance has 1 tip and every robot LEAVE and PARK; robots are parked and empty, the garden-side cells’ POLLEN and NECTAR are spread over the field, and each human player has entered the 1 NECTAR that tip earns – the rest come in at 1:00 (G426). For AUTO and TeleOp together, use the <a href="match.html">full match simulator</a>.';}
+{const b=$('#btnSound');const show=()=>{b.textContent='Sound: '+(soundOn?'on':'off');};show();b.onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('bbteleop.sound',soundOn?'on':'off');}catch(e){}if(!soundOn&&window.speechSynthesis)speechSynthesis.cancel();show();};}
+renderDefense();buildPs5();renderSlots();readPads();renderPads();fillSelects();resize();practice();renderScore();
+window.addEventListener('resize',resize);
+logEv('Ready – upload AUTO code and choose controllers on the robot cards, then press Start full match. Keyboard: WASD drive, J/L turn, Space launch, Q intake.');
+requestAnimationFrame(frame);
+window.__teleop={PROG,get CLK(){return CLK;},progsInit,compileTele,codeRuns,get W(){return W;},get phase(){return phase;},get simT(){return simT;},ST,CODE,score,startMatch,skip:()=>$('#btnSkip').click(),flowerState,get autoRes(){return autoRes;},readTeleOp,set speed(v){SPEED=v;}};   // for automated tests
+})();
+</script>
+</body>
+</html>

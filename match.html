@@ -193,7 +193,7 @@ dialog h2{margin:0 0 4px;font-family:'Barlow Condensed',sans-serif;font-size:28p
         </div>
       </div>
     </div>
-    <p class="hint" id="practiceNote">Practice: drive with the game elements on the field and no clock. <b>Start full match</b> runs a 2:30 match like the real field: AUTO from 2:30 to 2:00 (everyone’s code), an 8-second transition (“Drivers, pick up your controllers… 3, 2, 1”), then TeleOp from 2:00 to 0:00. <b>TeleOp only</b> starts every robot parked and empty, with each alliance’s garden-side hive already tipped once and its 4 POLLEN + 3 NECTAR on the field.</p>
+    <p class="hint" id="practiceNote">Practice: drive with the game elements on the field and no clock. <b>Start full match</b> runs a 2:30 match like the real field: AUTO from 2:30 to 2:00 (everyone’s code), an 8-second transition (“Drivers, pick up your controllers… 3, 2, 1”), then TeleOp from 2:00 to 0:00. <b>TeleOp only</b> starts as if AUTO went well: each alliance has 1 tip and every robot LEAVE and PARK, with the spilled elements on the field and 1 NECTAR per alliance entered (the rest at 1:00, G426).</p>
   </section>
 
   <section class="col" aria-label="Score, controllers and status">
@@ -1209,6 +1209,9 @@ function gardenSpots(g,al){const horiz=g.w>=g.h;const pts=[];const cx=g.x+g.w/2,
   return pts;}
 function allianceArea(al,layout){const z=layout.lz[al];const c=clamp(z.y+z.h/2,-24,24);return{x0:al==='red'?-94:74,y0:c-48.5,y1:c+48.5,c};}
 function humanPos(al,layout){const a=allianceArea(al,layout);const z=layout.lz[al];return{x:al==='red'?-81:81,y:clamp(z.y+z.h/2,a.y0+6,a.y1-6)};}
+/* An alliance's AUTO shooting zone: zoneWidth wide around its hive, but only on its own side of the field
+   (red x < 0, blue x > 0) with the whole robot clear of the center line - so red and blue zones never overlap (G402). */
+function zoneX(al,hx,cfg){const zw=(cfg&&cfg.zoneWidth)??72;const lim=((cfg&&cfg.size)??17.5)/2+0.5;let a=hx-zw/2,b=hx+zw/2;if(al==='red')b=Math.min(b,-lim);else a=Math.max(a,lim);return[Math.max(-72,a),Math.min(72,b)];}
 function cellMix(els){let P=0,N=0;for(const c of els){if(c==='P')P++;else N++;}return{P,N};}
 function shouldTip(els,cfg){const{P,N}=cellMix(els);return P>=(cfg.tipPollen??8)||(N>=(cfg.tipMixN??3)&&P>=(cfg.tipMixP??3))||N>=(cfg.tipNectar??5);}
 function tipNeed(els,cfg){const{P,N}=cellMix(els);const o=[{p:Math.max(0,(cfg.tipPollen??8)-P),n:0},{p:Math.max(0,(cfg.tipMixP??3)-P),n:Math.max(0,(cfg.tipMixN??3)-N)},{p:0,n:Math.max(0,(cfg.tipNectar??5)-N)}].sort((a,b)=>(a.p+a.n)-(b.p+b.n));
@@ -1430,7 +1433,7 @@ function simulate(plans,cfg,layout,slotDefs){
     if(o.ops&&o.opIdx<o.ops.length){for(let j=o.opIdx;j<o.ops.length;j++){const op=o.ops[j];if(op.op!=='motion')continue;for(const sp of op.specs){const pts=sp.pts||(sp.to?[sp.to]:[]);for(const q of pts)if(Math.hypot(q.x-x,q.y-y)<rad)return true;}}}
     return false;});
   const zoneOK=(r,tc)=>{const hv=hives[r.al];const face=tc.side==='rear'?Math.PI/2:-Math.PI/2;const off=Math.abs(wrap(Math.atan2(r.y-tc.y,r.x-tc.x)-face));const dWall=Math.abs((tc.side==='rear'?72:-72)-r.y);
-    return off<=(cfg.cone??35)*DEG&&dWall<=(cfg.zoneDepth??36)&&Math.abs(r.x-hv.x)<=(cfg.zoneWidth??72)/2;};
+    const zx=zoneX(r.al,hv.x,cfg);return off<=(cfg.cone??35)*DEG&&dWall<=(cfg.zoneDepth??36)&&r.x>=zx[0]&&r.x<=zx[1];};
   // Limelight model: can the camera decode the tag cluster under this alliance's UP cell?
   const seesUpTags=r=>{const hv=hives[r.al];if(hv.tipping)return false;   // (geometry check kept for the camera view; decisions use detectClusters)const yaw=r.h+(cfg.camTurret?r.turret:0),ph=(cfg.camPitch??35)*DEG;
     const C=[r.x+Math.cos(r.h)*(cfg.camFwd??6),r.y+Math.sin(r.h)*(cfg.camFwd??6),cfg.camH??9];
@@ -1482,9 +1485,9 @@ function simulate(plans,cfg,layout,slotDefs){
     const aimErr=Math.abs(wrap(bearing-(r.h+r.turret)));const speed=Math.hypot(r.vx,r.vy);
     let hit=true,why='';
     const face=tc.side==='rear'?Math.PI/2:-Math.PI/2;const off=Math.abs(wrap(Math.atan2(r.y-tc.y,r.x-tc.x)-face));
-    const zd=cfg.zoneDepth??36,zw=cfg.zoneWidth??72;const dWall=Math.abs((tc.side==='rear'?72:-72)-r.y),dX=Math.abs(r.x-hv.x);
-    if(off>(cfg.cone??35)*DEG||dWall>zd||dX>zw/2){hit=false;
-      why=dWall>zd?'launched '+dWall.toFixed(0)+' in. from the '+tc.side+' wall – shots only count within '+zd+' in. of it':dX>zw/2?'launched outside the '+(zw/24).toFixed(0)+'-tile-wide shooting zone':'launched from the side of the hive ('+(off/DEG).toFixed(0)+'° off center)';
+    const zd=cfg.zoneDepth??36,zw=cfg.zoneWidth??72;const dWall=Math.abs((tc.side==='rear'?72:-72)-r.y),dX=Math.abs(r.x-hv.x);const zx=zoneX(r.al,hv.x,cfg);const crossed=dX<=zw/2&&(r.x<zx[0]||r.x>zx[1]);
+    if(off>(cfg.cone??35)*DEG||dWall>zd||r.x<zx[0]||r.x>zx[1]){hit=false;
+      why=dWall>zd?'launched '+dWall.toFixed(0)+' in. from the '+tc.side+' wall – shots only count within '+zd+' in. of it':crossed?'launched from too close to the center line – in AUTO the shooting zone stays on your own side of the field (G402)':(r.x<zx[0]||r.x>zx[1])?'launched outside the '+(zw/24).toFixed(0)+'-tile-wide shooting zone':'launched from the side of the hive ('+(off/DEG).toFixed(0)+'° off center)';
       rwarn(r,'sideshot',r.name+' launches from outside the shooting zone in front of the up cell (G417.C risk)',2);}
     else if(d<cfg.minR){hit=false;why='too close to the hive ('+d.toFixed(0)+' in.)';}
     else if(r.fw&&!(()=>{ // physics: flywheel surface speed × exit factor, launch angle, gravity
@@ -1792,7 +1795,7 @@ function simulate(plans,cfg,layout,slotDefs){
   events.sort((a,b)=>a.t-b.t);
   return{frames,events,fx,tEnd:t,robots:robots.map(r=>({i:r.i,al:r.al,name:r.name,doneT:r.doneT,ranOver:r.ranOver,sv:r.sv.map(o=>({v:o.v,hw:o.hw,code:o.code,model:o.model,name:o.m.name,mode:o.mode,role:o.role,V:o.V,range:o.range,rpm:o.rpm,dps:o.dps,rest:o.rest}))})),score};
 }
-return{SERVO_MODELS,SERVO_ROLES,servoGuessModel,servoGuessRole,compile,findCalls,guessCall,translate,TR_ACTIONS,classifyName,callKey,simulate,evaluate,cellMix,shouldTip,tipNeed,allianceArea,humanPos,HIVE,FLOWER_R,BALL_R,gardenSpots,cellPos,corners,polyOverlap,DEG};
+return{zoneX,SERVO_MODELS,SERVO_ROLES,servoGuessModel,servoGuessRole,compile,findCalls,guessCall,translate,TR_ACTIONS,classifyName,callKey,simulate,evaluate,cellMix,shouldTip,tipNeed,allianceArea,humanPos,HIVE,FLOWER_R,BALL_R,gardenSpots,cellPos,corners,polyOverlap,DEG};
 })();
 if(typeof module!=='undefined')module.exports=BB;
 </script>
@@ -3822,8 +3825,13 @@ function stepBalls(dt){for(const b of W.balls){const R=BR[b.type];
     if(b.z<24)for(const lx of[-BB.HIVE.legX,BB.HIVE.legX]){if(Math.abs(b.y)<BB.HIVE.legY&&Math.abs(b.x-lx)<R+0.6){const sg=Math.sign(b.x-lx)||1;b.x=lx+sg*(R+0.6);b.vx=sg*Math.abs(b.vx)*0.5;}}
     for(const f of W.flowers){const d=Math.hypot(b.x-f.x,b.y-f.y),m=R+BB.FLOWER_R-0.6;if(d<m&&d>0&&b.z<22){b.x=f.x+(b.x-f.x)/d*m;b.y=f.y+(b.y-f.y)/d*m;}}}}
 
+function landNectar(w,type,x,y,z0){const R=BR[type];const a=rnd()*TAU,sp=6+rnd()*14;let vx=Math.cos(a)*sp,vy=Math.sin(a)*sp,zz=z0;
+  const bot=w.robots.find(r=>r&&Math.abs(x-r.x)<ROBOT/2+R&&Math.abs(y-r.y)<ROBOT/2+R);
+  if(bot){const out=Math.abs(bot.x)>Math.abs(bot.y)?[-Math.sign(bot.x),0]:[0,-Math.sign(bot.y)];
+    if(out[0]){x=bot.x+out[0]*(ROBOT/2+R+0.6+rnd()*2);vx=out[0]*(8+rnd()*14);vy=(rnd()-0.5)*16;}else{y=bot.y+out[1]*(ROBOT/2+R+0.6+rnd()*2);vy=out[1]*(8+rnd()*14);vx=(rnd()-0.5)*16;}zz=8+rnd()*6;}
+  w.balls.push({type,x:clamp(x,-70,70),y:clamp(y,-70,70),z:zz,vx,vy,vz:-10*rnd(),air:true});}
 function stepFlights(){for(let k=W.flights.length-1;k>=0;k--){const f=W.flights[k];if(W.t-f.t0<f.T)continue;W.flights.splice(k,1);
-    if(f.human){W.balls.push({type:f.type,x:f.x1,y:f.y1,z:3,vx:(f.x1-f.x0)/f.T*0.12,vy:(f.y1-f.y0)/f.T*0.12,vz:-60,air:true});continue;}
+    if(f.human){landNectar(W,f.type,f.x1,f.y1,6);continue;}
     if(f.flower!=null){const fl=W.flowers[f.flower];const nm=f.type==='P'?'POLLEN':(f.type==='R'?'red':'blue')+' NECTAR';
       if(f.hit){const hgt=fl.stack.reduce((a,e)=>a+BR[e]*2,0);if(hgt+BR[f.type]*2>FLOWER_TOP+0.5){W.balls.push({type:f.type,x:fl.x+(rnd()-.5)*6,y:fl.y+(rnd()-.5)*6,z:20,vx:(rnd()-.5)*30,vy:(rnd()-.5)*30,vz:0,air:true});if(W.robots[f.who])note(W.robots[f.who],'ffull','that flower is full – it bounced off','',1);}
         else{fl.stack.push(f.type);logEv(robotName(f.who)+' launches '+nm+' into a flower');if(f.type!=='P'&&teleLeft()>60)foul(f.shooterAl,20,robotName(f.who)+' puts NECTAR in a flower before 1:00 is left (G410)');}}
@@ -3851,7 +3859,7 @@ function stepHumans(){if(phase==='practice'&&!humanPractice)return;const sixty=p
   if(sixty&&!W.sixty){W.sixty=true;logEv('1:00 left – human players may enter all their NECTAR; NECTAR may go in flowers (G410, G426)','tip');}
   for(const al of['red','blue']){if(W.NA[al]<=0||W.t<W.nextToss[al])continue;if(!(W.allow[al]>0||sixty))continue;
     W.NA[al]--;if(W.allow[al]>0)W.allow[al]--;W.nextToss[al]=W.t+1.5;const hp=BB.humanPos(al,LAYOUT);const z=LAYOUT.lz[al];
-    const tx=clamp(z.x+z.w/2+(rnd()-.5)*z.w*0.3,-70,70),ty=clamp(z.y+z.h/2+(rnd()-.5)*z.h*0.3,-70,70);
+    const tx=clamp(z.x+1.8+rnd()*(z.w-3.6),-70,70),ty=clamp(z.y+1.8+rnd()*(z.h-3.6),-70,70);
     W.flights.push({type:al==='red'?'R':'B',human:true,x0:hp.x+(al==='red'?3:-3),y0:hp.y+3.5,z0:42,x1:tx,y1:ty,z1:3,T:0.9,t0:W.t,peak:16});
     logEv((al==='red'?'Red':'Blue')+' human player enters 1 NECTAR into the loading zone – '+W.NA[al]+' left');}}
 let humanPractice=true;
@@ -3916,23 +3924,28 @@ function teleOnlyWorld(){const w=worldFrom(autoRes,0,0,null);W=w;
   // each hive: its garden-side cell (the one up at the start) has tipped - the other cell is up now and empty
   for(const al of['red','blue']){const hv=w.hives[al];const gSide=LAYOUT.gardens[al].y+LAYOUT.gardens[al].h/2>0?'rear':'audience';
     if(hv.up===gSide){hv.cells[gSide]=[];hv.up=gSide==='rear'?'audience':'rear';hv.theta=-hv.theta;hv.from=hv.to=hv.theta;hv.tipping=false;hv.spilled=true;}
-    w.allow[al]=1;w.nextToss[al]=CFG.hpDelay??1.2;   // G426: their human player is owed 1 NECTAR for that tip
     const sg=gSide==='rear'?1:-1;const els=['P','P','P','P',al==='red'?'R':'B',al==='red'?'R':'B',al==='red'?'R':'B'];
-    for(const t of els){for(let tries=0;tries<400;tries++){const x=clamp(hv.x+(rnd()-0.5)*100,-68,68),y=sg*(14+rnd()*52);const R=BR[t];
+    // spilled anywhere on the garden-side half of the field
+    for(const t of els){for(let tries=0;tries<400;tries++){const x=-68+rnd()*136,y=sg*(6+rnd()*62);const R=BR[t];
       if(Math.abs(Math.abs(x)-BB.HIVE.legX)<R+1.5&&Math.abs(y)<BB.HIVE.legY+1)continue;
       if(w.flowers.some(f=>Math.hypot(f.x-x,f.y-y)<BB.FLOWER_R+R+2))continue;
       if(w.balls.some(b=>Math.hypot(b.x-x,b.y-y)<BR[b.type]+R+1))continue;
       if(w.robots.some(r=>r&&Math.abs(r.x-x)<ROBOT/2+R+1.5&&Math.abs(r.y-y)<ROBOT/2+R+1.5))continue;
       const g=LAYOUT.gardens.red,g2=LAYOUT.gardens.blue;if([g,g2].some(q=>x>q.x-R-1&&x<q.x+q.w+R+1&&y>q.y-R-1&&y<q.y+q.h+R+1))continue;
       w.balls.push({type:t,x,y,z:R,vx:0,vy:0,vz:0,air:false});break;}}}
+  // G426: each alliance's 1 tip lets its human player enter 1 NECTAR - dropped into the loading zone at the start.
+  // The other 4 wait in the alliance area until 1:00 is left (stepHumans enters them then).
+  for(const al of['red','blue']){const z=LAYOUT.lz[al];w.allow[al]=0;if(w.NA[al]>0){w.NA[al]--;landNectar(w,al==='red'?'R':'B',z.x+1.8+rnd()*(z.w-3.6),z.y+1.8+rnd()*(z.h-3.6),16+rnd()*14);}}
+  // AUTO assumed: each alliance tipped its hive once, and every robot earned LEAVE and AUTO PARK
+  w.auto={};for(const al of['red','blue']){const n=w.robots.filter(r=>r&&r.al===al).length;w.auto[al]={tip:20,leave:3*n,park:5*n,tips:1};}
   return w;}
 let autoEvIdx=0;
 function startMatch(full){if(!ST.robots.some(s=>s.enabled)){flash('Turn on at least one robot');return;}
   $('#dlgResults').open&&$('#dlgResults').close();logEl.innerHTML='';
   progsStop();
   if(full){autoRes=runAuto(true);phase='auto';phaseT0=simT;autoEvIdx=0;W=null;flash('AUTO','Robots run their uploaded code');say('Go');logEv('Match start – AUTO (2:30)');}
-  else{autoRes=runAuto(false);W=teleOnlyWorld();phase='teleop';phaseT0=simT;flash('TELEOP','Robots start parked and empty – both hives tipped once');
-    logEv('TeleOp only: robots start parked in their loading zones holding nothing. Each alliance’s garden-side hive cell has already tipped – 4 POLLEN and 3 NECTAR from each are scattered on the field.');progsInit(true);}
+  else{autoRes=runAuto(false);W=teleOnlyWorld();phase='teleop';phaseT0=simT;flash('TELEOP','Each alliance starts with 1 tip, LEAVE and PARK');
+    logEv('TeleOp only: AUTO is assumed – each alliance tipped its hive once (+20) and every robot earned LEAVE (+3) and PARK (+5). Robots start parked and empty; each garden-side cell’s 4 POLLEN and 3 NECTAR are spread over that half of the field, and each human player has entered the 1 NECTAR earned by that tip (G426) – the other 4 come in when 1:00 is left.');progsInit(true);}
   lastFull=full;
   setButtons();scoreSig='';}
 function endAuto(){const sc=autoRes.score;const a={red:Object.assign({},sc.red),blue:Object.assign({},sc.blue)};
@@ -4092,7 +4105,7 @@ function renderDefense(){const D=Object.assign({},DEF_DEFAULT,ST.defense||{});co
   $('#defForm').querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.k;ST.defense=Object.assign({},DEF_DEFAULT,ST.defense||{});
     if(k==='pins')ST.defense.pins=el.value==='1';else{let v=parseFloat(el.value);if(!isFinite(v)){el.value=ST.defense[k];return;}v=clamp(v,+el.min,+el.max);el.value=v;ST.defense[k]=v;}save();}));}
 if(TELE_ONLY){$('#btnMatch').style.display='none';$('#btnSkip').style.display='none';$('#btnTele').textContent='Start 2:00 TeleOp';$('#btnTele').classList.add('gold');
-  $('#practiceNote').innerHTML='Practice: drive with the game elements on the field and no clock. <b>Start 2:00 TeleOp</b> starts every robot parked and empty, with each alliance’s garden-side hive already tipped once and its 4 POLLEN + 3 NECTAR on the field. For AUTO and TeleOp together, use the <a href="match.html">full match simulator</a>.';}
+  $('#practiceNote').innerHTML='Practice: drive with the game elements on the field and no clock. <b>Start 2:00 TeleOp</b> starts as if AUTO went well: each alliance has 1 tip and every robot LEAVE and PARK; robots are parked and empty, the garden-side cells’ POLLEN and NECTAR are spread over the field, and each human player has entered the 1 NECTAR that tip earns – the rest come in at 1:00 (G426). For AUTO and TeleOp together, use the <a href="match.html">full match simulator</a>.';}
 {const b=$('#btnSound');const show=()=>{b.textContent='Sound: '+(soundOn?'on':'off');};show();b.onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('bbteleop.sound',soundOn?'on':'off');}catch(e){}if(!soundOn&&window.speechSynthesis)speechSynthesis.cancel();show();};}
 renderDefense();buildPs5();renderSlots();readPads();renderPads();fillSelects();resize();practice();renderScore();
 window.addEventListener('resize',resize);
