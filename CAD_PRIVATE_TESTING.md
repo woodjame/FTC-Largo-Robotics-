@@ -1,0 +1,34 @@
+# CAD upload – private test site only
+
+This section is turned on only on the private test site (`tools/make_private.py` sets `window.BB_CAD=true`). The public site has no CAD upload.
+
+### Your robot's CAD model
+- **Your robot’s CAD model** (on each robot card, AUTO and TeleOp pages): export your robot from Onshape or Fusion as **STL, OBJ, glTF/GLB or 3MF** and pick the file.
+  - The file stays in your browser. It’s never uploaded or sent, and online opponents see the stock robot. **Remove model** deletes it. A model picked on one page is used on all of them.
+  - Check the **Top view** and **Side view**. If the robot is on its side or the intake points the wrong way, change **Up axis** or **Intake side**. If the size is far off, set **Units**.
+  - The card shows the robot’s size and whether it fits the 18 in. starting cube (R102). If it’s bigger, the card says whether it’s within the expanded limit of 18 × 24 × 29 in. tall (R105).
+  - The 3-D view draws your model, and the 2-D field shows its outline.
+  - **Full shape in physics:** balls hit your robot’s real shape instead of a 17.5 in. box, and its outline is what bumps the walls, the hive frame, flowers and other robots.
+  - Very detailed models are simplified to about 80,000 triangles. Leave out screws and other hardware for a faster export.
+
+---
+
+## Record an AUTO (private test site only)
+
+Drive one robot for 30 seconds with a controller on the **TeleOp page**; the simulator writes the **Pedro Pathing 3 + Ivy** OpMode that repeats it.
+
+1. Turn on the robot you drive (not an AI robot) and set its robot card to match the real robot.
+2. In practice, drive it to where it should start the AUTO (a legal G304 spot).
+3. Click **● Record an AUTO** (next to Sound; with two or more of your robots on, pick which one beside it). The robot gets its 4 preloaded POLLEN.
+4. Recording starts at your first move or button press. Drive the AUTO: intake, spin up, launch, flower bar, turret – 30 seconds.
+5. At 0:00 a window shows the code. **Copy code**, **Download RecordedAuto.java**, or **Open it in the AUTO simulator** to play it back (it loads into that robot's card in the same tab; nothing is saved). **Stop** cancels a recording.
+
+What the code contains:
+- `start` and one `Pose` per waypoint (Pedro corner inches, degrees) – where you stopped, turned or did something; the wobble of hand driving is smoothed out (Douglas–Peucker, about 1.5 in.).
+- One `Path` per drive (`line(...)` with `linear` or `constant` heading), `turnTo(pose)` for turns on the spot, `waitMs(...)` for the time you stood still, and `instant(() -> robot.intakeOn())`, `spinUp()`, `launch(n)`, `barDown()`, `turretTo(deg)` … where you did them.
+- The robot card's settings as constants (flywheel RPM, launch angle, shooter, intake position, turret range).
+- A `Robot` class whose methods are **blank placeholders** (`hardwareMap.get(DcMotorEx.class, "")` – the hardware names are left empty on purpose).
+
+Limits: it copies where the robot went and what it did, not the driver's speed; the poses are for the alliance that was driven (not mirrored); sensor decisions (e.g. waiting for the Limelight) aren't recorded.
+
+Turned on by `window.BB_REC` (added by `tools/make_private.py`); the code is in `teleop.src.html` (search “Record an AUTO”).
