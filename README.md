@@ -35,7 +35,7 @@ It runs in Chrome, Edge, Firefox or Safari on a laptop or Chromebook. Nothing to
 
 ### Step 1 – Choose how many robots
 
-At the top of the **Robots** panel, choose **how many robots you're simulating: 1 or 2** (the AUTO page runs at most 2 robots; the TeleOp and Full match pages still allow up to 4). The robot cards stay hidden until you choose; then they open in a drop-down below. Until you choose, the two Red robots stand on the field.
+On the right, under the **Top 10 AUTO scores**, choose **how many robots you're simulating: 1 or 2** (the AUTO page runs at most 2 robots; the TeleOp and Full match pages still allow up to 4, at the top of their Robots panel). The robot cards stay hidden until you choose; then they open in a drop-down below. Until you choose, the two Red robots stand on the field.
 
 - **1 robot:** pick its **starting spot** – only that robot's card is shown, and only it plays.
 - **2 robots:** pick **Both Red**, **Both Blue** or **One of each**.
@@ -81,14 +81,14 @@ The card shows the basics:
 | **Seconds to launch all 4 into the hive** | From the first launch to the last. |
 | **Seconds for the flywheel to reach speed** | Time it from a stopped flywheel to launching speed. Launches wait this long after your code first spins the flywheel up. |
 
-Below them the card says which AprilTag camera the robot uses. Everything else is under **Advanced customization** (click it to open), in groups:
+If the robot launches, the card also shows its **Shooter** – *Turret* (aims itself toward the hive), *Fixed – faces front* or *Fixed – faces back* (turn the robot to aim) – and the **Flywheel position**: tap where the shooter sits on the robot on the 3 × 3 grid (F-LEFT … B-RIGHT; ▲ is the front). Below them the card says which AprilTag camera the robot uses. Everything else is under **Advanced customization** (click it to open), in groups:
 
 | Group | What's in it |
 |---|---|
-| **AprilTag recognition** (required) | **Camera** – *Limelight 3A*, *Logitech C270 webcam*, *Logitech C920 webcam* or *None*. There's no default: until you choose, the robot has no camera and its scores don't count for Top AUTO (Advanced customization opens by itself until you do). The Limelight updates fastest; the C270 sees farthest but narrowest; the C920 sees widest but not as far; webcams run on the Control Hub, so they update about half as often. Then where the camera is: lens height, tilt, how far in front of the robot's center, and (turret robots) whether it's on the turret. |
+| **AprilTag recognition** (required) | **Camera** – *Limelight 3A*, *Logitech C270 webcam*, *Logitech C920 webcam* or *None*. There's no default: until you choose, the robot has no camera and its scores don't count for Top AUTO (Advanced customization opens by itself until you do). The Limelight updates fastest; the C270 sees farthest but narrowest; the C920 sees widest but not as far; webcams run on the Control Hub, so they update about half as often. Then where the camera is (these rows only show once you choose a camera – with *None* they're hidden): lens height, tilt, how far in front of the robot's center, and (turret robots) whether it's on the turret. |
 | **Robot size and weight** | Robot footprint (18 in. max) and weight. Heavier robots speed up more slowly. |
 | **Drivetrain and robot** | Localization (*Odometry pods + Pinpoint* with both pod offsets, or *Drive encoders + Hub IMU*), drive motor RPM, mecanum wheel, intake camera, where the 4 preloaded POLLEN start, elements it can hold, acceleration, turn rate, drive efficiency, drive power without an intake camera, and servo speed under load. **Copy Pedro Constants** gives you a Pedro `Constants.java` with these numbers. |
-| **Flywheel shooter** | Turret or fixed shooter (and turret rotation), flywheel RPM, launch angle, whether the flywheel adjusts for distance, accuracy, flywheel wheel diameter, and ball speed compared with the rim speed. |
+| **Flywheel shooter** | Turret rotation (turret shooters), flywheel RPM, launch angle, whether the flywheel adjusts for distance, accuracy, flywheel wheel diameter, and ball speed compared with the rim speed. |
 | **Shooting position** | Closest shot to the hive, the shooting cone, and how deep and wide the shooting zone is. They start at the BIOBUZZ field's values. |
 | **Servos** | Your servo model, the mode you programmed it to, and its job. |
 
@@ -180,7 +180,7 @@ The simulator finds servos created with `hardwareMap.get(Servo.class, "name")`, 
 
 ### Step 7 – Read the results
 
-Scroll to **Match events** after every run:
+After every run, press **AUTO history** under the field (it lights up when the run ends):
 
 | Filter | Look for |
 |---|---|
@@ -195,9 +195,29 @@ Also watch the right side of the screen: **Servos** (a live dial for each servo 
 
 Click **Open code** on the card: each uploaded file has its own **tab**. Change your code there and press **Run this code** – the steps list and the run update at once (click a step to jump to its line, even in another file). Change one thing at a time, and press Play at 4×.
 
-**Take it to your robot:** **Download this file**, or **Download all (.zip)** for every file. Unzip it and copy the `.java` files into `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` in Android Studio (replace the old ones – keep each file's `package` line), then build and run on the robot. A changed tab shows **●**; **Undo my changes to this file** goes back to what you uploaded. Your code is never saved or sent – reloading the page clears it, so download what you want to keep. (You can still change code in your own project and **Upload** again.)
+**Take it to your robot:** press **Export code** – on the robot card, or **Export code…** in the code box. It lists every file with the folder its `package` puts it in, and gives you two ways:
+- **Android Studio** – **Download for Android Studio (.zip)**. Unzip it: the folders match your packages (`org/firstinspires/ftc/teamcode/…`). Copy the **org** folder into `TeamCode/src/main/java/` and let it merge (it replaces the old versions of these files and leaves the rest alone), then **Build → Make Project** and **Run ▶** to the Control Hub.
+- **OnBot Java** – **Download the .java files**. Connect to the robot's Wi-Fi, open `http://192.168.43.1:8080` → **OnBot Java**, click the **teamcode** folder (or the sub-folder shown for each file), press **Upload Files** (↑), pick the files, then **Build Everything** (🔧). Code that uses **Pedro Pathing**, **Road Runner** or **FTCLib** needs Android Studio – OnBot Java can't add those libraries, and the export box tells you when that's the case.
+
+A changed tab shows **●**; **Undo my changes to this file** goes back to what you uploaded. Your code is never saved or sent – reloading the page clears it, so download what you want to keep. (You can still change code in your own project and **Upload** again.)
 
 **Fair comparisons:** misses are random but repeat the same way every run, so when you change one thing in your code, the difference you see comes from your change.
+
+### Draw a path (Pedro Pathing 3)
+
+If your AUTO uses **Pedro Pathing 3** (`PoseFactory`, `line(...)`, `sequential(follow(follower, …))`), or the robot has no code yet, the card shows **✏️ Draw a path**. Press it, and a panel opens under the field:
+
+1. **Click the field** where the robot should drive – each click adds a point (hold **Shift** for straight 15° angles). Drag a point to move it; **right-click** a point (or press **Delete**) to remove it.
+2. **Curves:** drag the **◆** in the middle of a line to bend it (or pick **Curve** in the panel). Double-click the ◆ to make it straight again.
+3. **Heading** for each point: **Face the way it drives** (`tangent()`, tick **Drive backward** to back up), **Keep its heading** (`constant()`), or **Turn to…** an angle (`linear()` – drag the yellow handle or type the degrees).
+4. **At this point:** add **Intake on**, **Intake off**, **Launch all** or **Wait** – they happen when the robot gets there, in order.
+5. **▶ Try it** runs the AUTO with your drawing. **✓ Add to my code** keeps it; **Cancel** puts your code back exactly as it was.
+
+What it writes:
+- **Your own Pedro 3 code:** a `drawnPath()` command added to your routine – at the end, or just before a final `park…()` call – and a block at the end of the class with the poses (`drawnDeg.of(x, y, heading)`, Pedro inches and degrees) and the moves. The path starts where your AUTO ends. For intake and launching it reuses your own calls when the simulator recognizes them (e.g. your `volley(...)`); otherwise it adds small `…Drawn()` methods with **TODO** lines for you to fill in.
+- **No code or the sample code:** a new **DrawnAuto.java** OpMode (Pedro Pathing 3 + Ivy) starting from where the robot is placed. Check the `Constants` import matches your project.
+
+The drawn points are **exact field spots for that robot's alliance** – they are not mirrored for the other side. Draw again any time: the panel brings back your drawing and replaces the old block. Then **Export code** as above.
 
 ---
 
@@ -366,7 +386,7 @@ POLLEN and NECTAR roll, bounce off each other, the walls, the hive frame and the
 When you upload a TeleOp, the simulator **runs your real code** – your `runOpMode()` or `loop()`, your helper classes, your toggles and state machines – about 50 times a second, like a Control Hub. Your controllers feed `gamepad1` and `gamepad2`, and your motors and servos move the simulated robot. If your code has a bug, you see it here first.
 
 - **When it runs:** in practice mode it starts right away (**Restart my code** runs INIT and START again). In a match it INITs during the 8 s transition and STARTs when TeleOp begins, then stops at 0:00 – like pressing INIT, ▶ and ■ on the Driver Hub. If your `init()` moves a servo, the event log warns you: that's powered movement during the transition (G403).
-- **Edit code** (on the card, next to **Upload code**): your files in tabs – AUTO and TeleOp on the Full match page – or, before you upload anything, the **Sample TeleOp** for the card's buttons. Change anything and press **Run with my changes** (or Ctrl+Enter): the files are read again just like an upload, and any error shows with its **file and line**. When it works, **Download all (.zip)** and copy the `.java` files into `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` in Android Studio, then build it onto your robot. Nothing is saved or sent – download what you want to keep.
+- **Edit code** (on the card, next to **Upload code**): your files in tabs – AUTO and TeleOp on the Full match page – or, before you upload anything, the **Sample TeleOp** for the card's buttons. Change anything and press **Run with my changes** (or Ctrl+Enter): the files are read again just like an upload, and any error shows with its **file and line**. When it works, press **Export code** (on the card, or **Export code…** in the box) for **Android Studio** (a .zip whose folders match your packages) or **OnBot Java** (the .java files, with the upload steps). Nothing is saved or sent – download what you want to keep.
 - If your code throws an exception, it stops just like on the robot, and the event log shows the error with the file and line number.
 - **Your robot's hardware:** every device your code asks `hardwareMap` for is listed on the card with its **job** – Drive FL/FR/BL/BR, Intake, Channel, Feeder, Flywheel, Turret, Flower bar, Kicker, Gate, Hood. Jobs are guessed from the names; change any that are wrong.
   - **Launching:** a **Feeder** launches while it runs forward; a **Kicker** servo launches one element each time it moves; a **Gate** servo launches while it's open and the channel or intake runs. With none of those, the **Channel** feeds the flywheel.
@@ -514,7 +534,7 @@ This is where the simulator helps most – making sure two autos don't get in ea
 2. Upload yours to one card and theirs to the matching card **on the same alliance**: one *audience* card and one *rear* card.
 3. Fill in **both** robot cards – their timing matters as much as yours.
 4. Turn off the other alliance's cards with the switch at the top of each card if you only want your alliance.
-5. Press Play and check **Match events → Rules**.
+5. Press Play and check **AUTO history → Rules**.
 
 **Partner has no code yet?** Click **Open code** on their card and type a simple stand-in (field-center inches, heading in degrees), then click **Run this code**:
 
@@ -718,7 +738,7 @@ Upload that whole file – the simulator finds the recorded rows inside it and r
 | A launch or intake doesn't happen | Add `// @sim shoot` or `// @sim intake on` there, or use **Translate**. If a servo launches or runs the intake, set its **Job** on the card. |
 | A servo isn't listed | Upload the file where it's created with `hardwareMap.get(...)` along with your auto. |
 | A servo spins when it should hold (or the reverse) | Check its **Mode** on the card matches how you programmed the servo, and that your code uses `setPosition` for standard servos and `setPower` for continuous ones. |
-| Robot sits at a flower and pulls nothing | Holding 4 already (the G407 limit), the flower bar isn't down yet, or the intake is off. Check **Match events → Servos**. |
+| Robot sits at a flower and pulls nothing | Holding 4 already (the G407 limit), the flower bar isn't down yet, or the intake is off. Check **AUTO history → Servos**. |
 | 3-D view is blank, or the page opens in Top view | 3-D needs internet. School networks sometimes block it; Top view works offline. |
 | Start fresh | **Open code → Clear** on a card, and set any changed numbers back on the card. |
 
