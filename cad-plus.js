@@ -38,7 +38,7 @@
   ];
   function nameRole(n) { n = (n || '').toLowerCase(); for (var i = 0; i < NAME.length; i++) if (NAME[i][1].test(n)) return NAME[i][0]; return null; }
   // parts that are devices, not mechanisms – keep them out of the built-in intake / turret / transfer finder
-  window.BB_CADNM = function (n) { var r = nameRole(n); return r === 'servo' || r === 'motor' || r === 'camera' || r === 'elec' || r === 'sensor' || r === 'odo'; };
+  window.BB_CADNM = function (n) { var r = nameRole(n); return r === 'servo' || r === 'motor' || r === 'elec' || r === 'sensor'; };
   var KIND2ROLE = { fly: 'fly', turret: 'turret', intake: 'intake', belt: 'transfer', spindex: 'transfer', kicker: 'transfer', lift: 'transfer', ramp: 'transfer', hood: 'hood', drive: 'drive' };
 
   /* ---------- small geometry helpers ---------- */
@@ -111,10 +111,12 @@
     var extra = [], sets = [], setx = {}, rcfgx = {}, boxes = [];
     var drive = byRole('drive');
 
+    var builtIn = { drive: !!det.drive, camera: !!(det.camera && det.camera.kind), odo: !!det.odo };
+    P.forEach(function (p) { if (p.r2 === 'pod') p.r2 = 'odo'; });
     /* --- drivetrain --- */
     (function () {
       var o = { conf: 'low', text: '', why: '' };
-      if (!drive.length) { o.text = 'No drive wheels found'; o.why = 'no part named mecanum / omni / wheel, and no wheels at the corners'; extra.push(Object.assign({ role: 'drive', label: 'Drive' }, o)); return; }
+      if (!drive.length) { o.text = 'No drive wheels found'; o.why = 'no part named mecanum / omni / wheel, and no wheels at the corners'; if (!builtIn.drive) extra.push(Object.assign({ role: 'drive', label: 'Drive' }, o)); return; }
       var whl = drive.filter(function (p) { return p.cyl && p.cyl.D >= 2; });
       var Ds = (whl.length ? whl : drive).filter(function (p) { return p.cyl; }).map(function (p) { return p.cyl.D; }).sort(function (a, b) { return a - b; });
       var D = Ds.length ? Ds[Math.floor(Ds.length / 2)] : null;
@@ -148,6 +150,11 @@
       o.text = (type ? type[0].toUpperCase() + type.slice(1) + ' drive' : 'Drive') + ' – ' + plural(wheels, 'wheel') + (D ? ', ' + mm(D) + ' mm (' + D.toFixed(1) + ' in.)' : '');
       o.conf = conf(/mecanum|omni|swerve|traction|wheel/.test(nm), !!D);
       o.why = (/mecanum|omni|wheel/.test(nm) ? 'part names' : 'round parts low at the corners') + (type && !/mecanum|omni|swerve|traction/.test(nm) ? '; the angle of the small rollers says ' + type : '') + (!type ? '; rename the wheels “mecanum” or “omni” to tell the type' : '');
+      if (builtIn.drive) {
+        // the simulator's own drive finder already made a row – give it the better wheel count / size / type
+        if (type || outer.length) { det.drive.text = o.text; det.drive.why = o.why; det.drive.conf = o.conf; if (D && D >= 2.4 && D <= 5.6) det.drive.wheelMm = mm(D); }
+        return;
+      }
       if (D && D >= 2.4 && D <= 5.6) { setx.wheelMm = mm(D); sets.push('Drive wheels ' + mm(D) + ' mm'); }
       extra.push(Object.assign({ role: 'drive', label: 'Drive' }, o));
     })();
@@ -281,6 +288,7 @@
 
     /* --- camera --- */
     (function () {
+      if (builtIn.camera) return;
       var cams = byRole('camera');
       if (!cams.length) return;
       var c = cams.slice().sort(function (a, b) { return b.c[2] - a.c[2]; })[0];
@@ -291,6 +299,10 @@
         conf: conf(!c.geo, true), why: c.geo ? 'a box the size of a Limelight 3 / 3A' : 'part name “' + c.name + '”'
       };
       if (c.c[2] < 7 && intakeNear(c)) o.text += ' – low and next to the intake, maybe for finding game elements';
+      if (det.camera) { // the simulator's own camera row: fill it in so its own "Use these" sets the camera
+        Object.assign(det.camera, { kind: kind, h: +c.c[2].toFixed(1), fwd: +c.c[0].toFixed(1), text: o.text, conf: o.conf, why: o.why });
+        return;
+      }
       if (kind) { setx.tagCam = kind; sets.push('AprilTag camera: ' + { limelight: 'Limelight 3A', c920: 'C920', c270: 'C270' }[kind]); }
       rcfgx.camH = +c.c[2].toFixed(1); rcfgx.camFwd = +c.c[0].toFixed(1); sets.push('Camera ' + inch(c.c[2]) + ' up');
       extra.push(Object.assign({ role: 'camera', label: 'Camera' }, o));
@@ -299,7 +311,7 @@
 
     /* --- odometry, flower bar, slides, claw, sensors, electronics --- */
     var odo = byRole('odo');
-    if (odo.length) extra.push({ role: 'odo', label: 'Odometry', text: plural(odo.filter(function (p) { return p.cyl; }).length || odo.length, 'pod') + (odo.some(function (p) { return /pinpoint/i.test(p.name); }) ? ' + goBILDA Pinpoint' : '') + ' – ' + odo.filter(function (p) { return p.cyl; }).map(function (p) { return where(p.c, L, W); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', '), conf: conf(odo.some(function (p) { return p.nm === 'odo'; }), true), why: odo.some(function (p) { return p.nm === 'odo'; }) ? 'part names' : 'small wheels touching the floor inside the frame' });
+    if (odo.length && !builtIn.odo) extra.push({ role: 'odo', label: 'Odometry', text: plural(odo.filter(function (p) { return p.cyl; }).length || odo.length, 'pod') + (odo.some(function (p) { return /pinpoint/i.test(p.name); }) ? ' + goBILDA Pinpoint' : '') + ' – ' + odo.filter(function (p) { return p.cyl; }).map(function (p) { return where(p.c, L, W); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', '), conf: conf(odo.some(function (p) { return p.nm === 'odo'; }), true), why: odo.some(function (p) { return p.nm === 'odo'; }) ? 'part names' : 'small wheels touching the floor inside the frame' });
     [['bar', 'Flower bar', 'a flower bar'], ['lift', 'Slides / hang', 'slides or a hang mechanism'], ['claw', 'Claw / arm', 'a claw or wrist'], ['sensor', 'Sensors', 'sensors'], ['elec', 'Electronics', 'electronics']].forEach(function (a) {
       var ps = byRole(a[0]); if (!ps.length) return;
       var names = ps.map(function (p) { return p.name; }).filter(Boolean).filter(function (v, i, arr) { return arr.indexOf(v) === i; });
@@ -326,6 +338,8 @@
   css.textContent = [
     'details.cadincode{margin-top:8px;border:1px solid var(--line,#D3DBE8);border-radius:8px;background:var(--panel2,#F4F6FA)}',
     'details.cadincode>summary{padding:8px 10px;font-weight:700;cursor:pointer}',
+    'details.cadincode .cadbox [hidden]{display:none!important}',
+    'details.cadincode .cadbox>p.hint{font-size:12.5px;line-height:1.4}',
     'details.cadincode .cadfile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}',
     '.cadpick{font-weight:700;width:100%}',
     '.cadtabs{display:flex;gap:4px}.cadtabs button{flex:1;padding:4px 8px;font-size:13px}.cadtabs button[aria-pressed=true]{background:#F2B630;color:#13213A;border-color:#F2B630}',
@@ -462,7 +476,7 @@
     }
     det.classList.add('cadincode');
     var sum = det.querySelector('summary');
-    if (sum) sum.innerHTML = 'Your robot’s CAD model <span class="hint">beta – STL, OBJ, GLB, 3MF</span>';
+    if (sum) sum.innerHTML = 'Your robot’s CAD model <span class="hint" style="font-weight:400">(beta)</span>';
     if (openSet[y] !== false) det.open = true;
     det.addEventListener('toggle', function () { openSet[y] = det.open; });
     var box = det.querySelector('.cadbox'), inp = det.querySelector('.cadfile');
@@ -470,10 +484,10 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn cadpick'; b.textContent = 'Upload CAD file';
       b.addEventListener('click', function () { inp.click(); });
-      inp.parentNode.insertBefore(b, inp);
       inp.tabIndex = -1;
       var p = box.querySelector('p.hint');
-      if (p) p.innerHTML += ' The simulator looks for the drivetrain, intake, transfer, shooter, hood, turret, servos, motors and camera, and outlines each one in the 2-D and 3-D views. <b>Tip:</b> name your parts (e.g. “Flywheel”, “Hood servo”, “Turret servo”, “Limelight”) and export as GLB, OBJ or 3MF to keep the names. STEP files: export as STL or GLB first.';
+      if (p) { p.innerHTML = '<b>STL, OBJ, GLB or 3MF</b> from Onshape or Fusion (STEP: export as STL or GLB first). It stays in this browser – never uploaded. The simulator finds the drivetrain, intake, transfer, shooter, hood, turret, servos, motors and camera and shows them in 2-D and 3-D. Name your parts (“Flywheel”, “Hood servo”, “Limelight”…) for the best results.'; p.parentNode.insertBefore(b, p); }
+      else inp.parentNode.insertBefore(b, inp);
     }
   }
 

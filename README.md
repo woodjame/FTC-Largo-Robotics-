@@ -203,6 +203,14 @@ A changed tab shows **●**; **Undo my changes to this file** goes back to what 
 
 **Fair comparisons:** misses are random but repeat the same way every run, so when you change one thing in your code, the difference you see comes from your change.
 
+### PID tuning (robot card)
+
+Open **PID tuning** on a robot card. Each part has a **Use in the simulation** switch (off until you turn it on):
+- **Flywheel velocity PIDF** – the FTC SDK's `setVelocityPIDFCoefficients(P, I, D, F)` in the hub's own units, plus your flywheel: encoder ticks per turn, free speed at full power, how heavy it is (spin-up time constant) and how much speed each launch takes. **Set F from the free speed** fills in F ≈ 32767 ÷ top speed in ticks per second. The chart spins up to the card's Flywheel RPM and shows one launch: time to get within 3 %, overshoot, steady error and recovery. **On**, the simulated flywheel follows these numbers: the robot launches only once it's within 3 % of its target, every launch slows it down, and a flywheel that isn't at speed makes shots fall short or sail over.
+- **Path following (Pedro Pathing)** – Pedro's translational, heading and drive P and D. The chart shows how each loop answers a sudden error. **On**, the robot chases its path like a real one: too little D overshoots and wobbles, too little P lags, and every path ends only once the robot has settled (or after Pedro's 0.5 s timeout) – watch the AUTO's time.
+
+**Copy Pedro Constants** puts the path PIDs into `FollowerConstants` (and the flywheel PIDF in a comment), and **Draw a path** uses the flywheel PIDF in the code it writes.
+
 ### Draw a path (Pedro Pathing 3)
 
 If your AUTO uses **Pedro Pathing 3** (`PoseFactory`, `line(...)`, `sequential(follow(follower, …))`), or the robot has no code yet, the card shows **✏️ Draw a path**. Press it, and a panel opens under the field:
@@ -210,11 +218,12 @@ If your AUTO uses **Pedro Pathing 3** (`PoseFactory`, `line(...)`, `sequential(f
 1. **Click the field** where the robot should drive – each click adds a point (hold **Shift** for straight 15° angles). Drag a point to move it; **right-click** a point (or press **Delete**) to remove it.
 2. **Curves:** drag the **◆** in the middle of a line to bend it (or pick **Curve** in the panel). Double-click the ◆ to make it straight again.
 3. **Heading** for each point: **Face the way it drives** (`tangent()`, tick **Drive backward** to back up), **Keep its heading** (`constant()`), or **Turn to…** an angle (`linear()` – drag the yellow handle or type the degrees).
-4. **At this point:** add **Intake on**, **Intake off**, **Launch all** or **Wait** – they happen when the robot gets there, in order.
+4. **At this point** (or **At the start**): add what the robot does when it gets there, in order – **Flywheel on** (at an **RPM** – the card's Flywheel RPM to start) / **off**, **Transfer on** / **off**, **Intake on** / **off**, **Launch all**, **Servo** (a servo name and a position 0–1), **Camera on** / **off** (**Limelight 3A** with a pipeline, or a **Logitech webcam** looking for AprilTags) and **Wait**. Things you turn on keep running while the robot drives to the next point – turn the flywheel on early so it's up to speed when you launch.
+   Type your robot's **configuration names** (the names on the Driver Hub – e.g. `flywheel`, `limelight`, `Webcam 1`) in the row that appears; the code uses them.
 5. **▶ Try it** runs the AUTO with your drawing. **✓ Add to my code** keeps it; **Cancel** puts your code back exactly as it was.
 
 What it writes:
-- **Your own Pedro 3 code:** a `drawnPath()` command added to your routine – at the end, or just before a final `park…()` call – and a block at the end of the class with the poses (`drawnDeg.of(x, y, heading)`, Pedro inches and degrees) and the moves. The path starts where your AUTO ends. For intake and launching it reuses your own calls when the simulator recognizes them (e.g. your `volley(...)`); otherwise it adds small `…Drawn()` methods with **TODO** lines for you to fill in.
+- **Your own Pedro 3 code:** a `drawnPath()` command added to your routine – at the end, or just before a final `park…()` call – and a block at the end of the class with the poses (`drawnDeg.of(x, y, heading)`, Pedro inches and degrees) and the moves. The path starts where your AUTO ends. For the intake, spinning up and launching it reuses your own calls when the simulator recognizes them (e.g. your `volley(...)`), and a servo with the same name as one in your code is moved the way your code moves it. Everything else gets small `…Drawn()` methods that already work: the flywheel runs at its RPM with the motor's own velocity PIDF (`setVelocityPIDFCoefficients(P, I, D, F)` from the card's **PID tuning**, then `setVelocity(rpm × ticks per turn ÷ 60)`), motors with `hardwareMap.get(DcMotorEx.class, "intake").setPower(1.0)`, `hardwareMap.get(Servo.class, "…").setPosition(…)`, the Limelight's `pipelineSwitch` + `start()`, or a `VisionPortal` with an AprilTag processor for a webcam. **Launch all** runs the transfer into the flywheel for `DRAWN_LAUNCH_MS` (1.6 s) – change it to match your robot.
 - **No code or the sample code:** a new **DrawnAuto.java** OpMode (Pedro Pathing 3 + Ivy) starting from where the robot is placed. Check the `Constants` import matches your project.
 
 The drawn points are **exact field spots for that robot's alliance** – they are not mirrored for the other side. Draw again any time: the panel brings back your drawing and replaces the old block. Then **Export code** as above.
