@@ -32,3 +32,11 @@ What the code contains:
 Limits: it copies where the robot went and what it did, not the driver's speed; the poses are for the alliance that was driven (not mirrored); sensor decisions (e.g. waiting for the Limelight) aren't recorded.
 
 Turned on by `window.BB_REC` (added by `tools/make_private.py`); the code is in `teleop.src.html` (search “Record an AUTO”).
+
+---
+
+## About this private build (Nov 25, 2026)
+- Same simulator as the live site (AUTO, TeleOp, Full match, Records), with CAD upload, ball spin and Record an AUTO turned on.
+- **No tracking:** no Google Analytics, no GoatCounter, no check-in pop-up, no practice-minute or score posts to your Google Forms. Test runs here never reach the tracker or the public leaderboards.
+- Marked "[PRIVATE TEST]" in the tab title and set to noindex so search engines skip it.
+- `test-robot-models/` holds sample STL / OBJ / GLB robots for trying the CAD upload.
