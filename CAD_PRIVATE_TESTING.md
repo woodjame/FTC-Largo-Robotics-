@@ -13,6 +13,25 @@ This section is turned on only on the private test site (`tools/make_private.py`
 
 ---
 
+## CAD upload in the code box + full mechanism detection (Nov 25, 2026)
+- **Where:** on every robot card, right under **Open code / Upload / Export code / Translate your code** – the **Your robot’s CAD model** panel, open by default, with an **Upload CAD file** button (STL, OBJ, GLB/glTF, 3MF).
+- **2-D and 3-D:** switch between **2-D (top + side)** and **3-D** under the upload button. In 3-D, drag to turn the robot, scroll to zoom, or use **Angle / Top / Side / Front**. Every mechanism the simulator found is outlined in its own color (legend underneath); turn **Outlines** off to see the bare model. The grey box is the 18 in. starting cube; the gold arrow points to the robot's front (intake side).
+- **What it looks for** (name your parts to make each one “sure”):
+  - Shooter: turret or fixed (front / back), flywheel size and position *(built in before)*
+  - Intake: rollers or compliant wheels, which side *(built in before)*
+  - Transfer: belt, rollers / compliant wheels, ramp, kicker / gate, spindexer *(built in before)*
+  - **Drivetrain:** mecanum / omni (from the angle of the small rollers), number of wheels, outer wheel size
+  - **Hood + ball spin:** hood over the wheel (backspin), plate under it (topspin) or two stacked wheels; **launch angle** from where the hood ends
+  - **Servos and their jobs:** found by name (servo, Axon, goBILDA 2000-series…) or by size (~40 × 20 × 37 mm). Each gets a job from the mechanism it sits next to: turns the turret, moves the hood, kicker / gate, raises / lowers the intake, spins intake or transfer wheels (continuous), moves the flower bar, spindexer, claw, slides / hang
+  - **Motors and their jobs:** drive, flywheel, intake, transfer, turret, slides; warns if more than 8 (R501)
+  - **Camera:** Limelight (by name or by size) or Logitech C270 / C920, with its height and position
+  - **Odometry pods** (small floor wheels inside the frame) and goBILDA Pinpoint; **flower bar, slides / hang, claw, sensors, electronics** by name
+- **What it sets on the robot card** (**Use these on this robot**; done automatically on upload): shooter type and position, flywheel size, intake side, drive wheel size, ball spin, launch angle, adjustable hood, AprilTag camera and camera height. Anything wrong can be changed on the card.
+- goBILDA structure named “U-Channel” / “Cross channel” no longer counts as a transfer channel.
+- The code is in `cad-plus.js` (loaded only on this private site).
+
+---
+
 ## Record an AUTO (private test site only)
 
 Drive one robot for 30 seconds with a controller on the **TeleOp page**; the simulator writes the **Pedro Pathing 3 + Ivy** OpMode that repeats it.
