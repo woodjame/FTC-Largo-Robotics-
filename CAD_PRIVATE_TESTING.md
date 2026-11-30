@@ -28,7 +28,7 @@ This section is turned on only on the private test site (`tools/make_private.py`
   - **Odometry pods** (small floor wheels inside the frame) and goBILDA Pinpoint; **flower bar, slides / hang, claw, sensors, electronics** by name
 - **What it sets on the robot card** (**Use these on this robot**; done automatically on upload): shooter type and position, flywheel size, intake side, drive wheel size, ball spin, launch angle, adjustable hood, AprilTag camera and camera height. Anything wrong can be changed on the card.
 - goBILDA structure named “U-Channel” / “Cross channel” no longer counts as a transfer channel.
-- The code is in `cad-plus.js` (loaded only on this private site).
+- The code is built into each page (look for "cad-plus").
 
 ---
 
