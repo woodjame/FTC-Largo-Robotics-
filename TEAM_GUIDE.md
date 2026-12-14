@@ -17,6 +17,8 @@ Your code never leaves your computer and is never saved: the simulator runs enti
 5. **Set up your servos** on the card: which servo each one is, and whether you programmed it for positions or continuous rotation (see *Servos* below).
 6. **Press Play (▶)** and watch. The match fills the screen; press **Esc** to leave full screen.
 
+**No code yet?** Press **✏️ Draw a path** in *Your robot’s code* and build a working AUTO just by clicking – see *Draw a path* below.
+
 ---
 
 ## Find your way around the screen
@@ -99,6 +101,26 @@ Calls inside helper methods (like `lowerBar()`), Road Runner `InstantAction`s an
 - **Still moving when the robot drives off:** just so you know how long the move really takes.
 
 The speeds are the makers' no-load ratings. A real bar or gate slows a servo down, so the simulator runs them at 85% of rated speed; change **Servo speed under load** in Game & robot settings if you've timed yours.
+
+---
+
+## Draw a path – a working AUTO with no code
+
+No code yet, or using **Pedro Pathing 3**? In **Your robot’s code** on the card, press the gold **✏️ Draw a path** button (right under **Open code**, **Upload**, **Export code** and **Translate your code**):
+
+1. **Click points** on the field. Drag the **◆** on a line to curve it.
+2. **Click buttons** to add what the robot does at each point: **Intake on**, **Flywheel on**, **Launch all**, a **Servo** move, **Camera on** or a **Wait**.
+3. **▶ Try it** to watch it run, then **✓ Add to my code**. The simulator writes a ready Pedro Pathing 3 AUTO – a new `DrawnAuto.java`, or a block added to your own Pedro 3 code. Take it to your robot with **Export code**.
+
+**Before it runs on your real robot,** open **Before it runs on your real robot – update this card** under the button and set:
+
+- **Starting spot** – x, y and Facing exactly where you will place the robot.
+- **Drivetrain and robot** – Drive motor RPM, wheel, Robot weight, Localization and both pod offsets; then **Copy Pedro Constants** into your `Constants.java`.
+- **PID tuning** – your own tuned Pedro path PIDF numbers.
+- **Names in your robot configuration** (in the Draw a path panel) – intake, transfer, flywheel, Limelight and webcam names exactly as on the Driver Hub.
+- **Shooter**, **Intake**, **Servos** and **Camera** (Advanced customization → AprilTag recognition) – they drive **Flywheel on**, **Launch all**, **Intake on**, **Servo** moves and the camera steps.
+
+First runs on the real field: start slow and keep a hand near the stop button. Full details are in the **[README – Draw a path](README.md#draw-a-path-pedro-pathing-3)**.
 
 ---
 

@@ -13,13 +13,13 @@ It runs in Chrome, Edge, Firefox or Safari on a laptop or Chromebook. Nothing to
 
 > **Your code stays private.** The simulator runs entirely in your browser. Your code is never uploaded to a server, never saved, and cleared when you close or reload the page. Other teams using the simulator can't see it.
 
-> **Your language.** Pick a language from the globe menu at the top of any simulator page – or from the same menu on the check-in box and the tour’s welcome card, so you can choose it before anything else – and the whole page switches to it: instructions, robot cards and their menus, match events, the check-in and the guided tour. Your code, team names and OpMode names stay as they are. In **Chrome 138 or newer on a computer** this uses Chrome's built-in translator: it runs on your computer, so nothing is sent anywhere. The menu lists exactly the 38 languages it has – Spanish, French, Portuguese, German, Italian, Dutch, Polish, Romanian, Czech, Slovak, Slovenian, Croatian, Bulgarian, Hungarian, Lithuanian, Greek, Turkish, Russian, Ukrainian, Swedish, Danish, Norwegian, Finnish, Arabic, Hebrew, Hindi, Bengali, Marathi, Tamil, Telugu, Kannada, **Chinese (Mandarin, Simplified)**, Chinese (Traditional), Japanese, Korean, **Vietnamese**, Thai and Indonesian – each shown in its own script with its English name. The first time you pick a language, Chrome downloads it (a minute or two); a **bold banner at the top of the page** shows the download and then the translation, with a progress bar, and says when the page is done. If Chrome asks for one more tap, the banner shows a **Tap to download** button. On a **phone or tablet**, in **Safari**, **Firefox** or an older Chrome, picking a language shows the few taps for your browser's own *Translate* (your browser's steps are highlighted). For a language not in the menu, choose **Other language…**. The labels drawn on the field itself stay in English. To read this guide in another language, use your browser's translate button on this page.
+> **Your language.** Pick a language from the globe menu at the top of any simulator page – or from the same menu on the check-in box and the tour’s welcome card, so you can choose it before anything else – and the whole page switches to it: instructions, robot cards and their menus, match events, the check-in and the guided tour. Your code, team names and OpMode names stay as they are. In **Chrome 138 or newer on a computer** this uses Chrome's built-in translator: it runs on your computer, so nothing is sent anywhere. The menu lists exactly the 38 languages it has – Spanish, French, Portuguese, German, Italian, Dutch, Polish, Romanian, Czech, Slovak, Slovenian, Croatian, Bulgarian, Hungarian, Lithuanian, Greek, Turkish, Russian, Ukrainian, Swedish, Danish, Norwegian, Finnish, Arabic, Hebrew, Hindi, Bengali, Marathi, Tamil, Telugu, Kannada, **Chinese (Mandarin, Simplified)**, Chinese (Traditional), Japanese, Korean, **Vietnamese**, Thai and Indonesian – each shown in its own script with its English name. The first time you pick a language, Chrome downloads it (a minute or two); a **bold banner at the top of the page** shows the download and then the translation, with a progress bar, and says when the page is done. If Chrome asks for one more tap, the banner shows a **Tap to download** button. On a **phone or tablet**, in **Safari**, **Firefox** or an older Chrome, picking a language shows the few taps for your browser's own *Translate* (your browser's steps are highlighted). For a language not in the menu, choose **Other language…**. The labels drawn on the field itself stay in English. The menu sits at the top of the page with a **gold outline**, next to **Tour** and **Feedback**; in a narrower window those buttons move to their own row under the title, so nothing hides behind the clock. To read this guide in another language, use your browser's translate button on this page.
 
 > **One-time check-in.** The first time you open the simulator on a computer, it asks two questions – your **team number** (or tick **Not on a team**) and your **role**: Student, Mentor, Coach, Parent or Other. No names or emails, and you won't be asked again on that computer. Your answer is sent to Largo Robotics so we know which teams use the simulator, and on each later day you open the AUTO, TeleOp or Full match page, one more visit is counted with the same answer (at most once a day). Your team is outlined in green on the Top 10 scores. Your robot code is never sent.
 
 > **On a phone.** The field comes first, at the top of the screen; scroll down for the robot cards and settings. The robot cards stay hidden until you choose how many robots you're simulating.
 
-> **Guided tour.** Right after the check-in, a one-minute tour offers to show you around – choose **Show me around** or **Skip tour**. It lights up each part of the page in turn: on the AUTO page, choosing how many robots, your robot card, uploading your code, checking what was read, **Open code**, **Translate** and **SimRecorder**; on the TeleOp and Full match pages, choosing how many robots, your controller, the robot card, the Live controllers panel where you set your buttons, running your own TeleOp code, the views, the Driver Hub and online play. Use **Back** / **Next** (or the arrow keys) and **Esc** to close. Start it again any time with the **Tour** button at the top of the page.
+> **Guided tour.** Right after the check-in, a one-minute tour offers to show you around – choose **Show me around** or **Skip tour**. It lights up each part of the page in turn: on the AUTO page, choosing how many robots, your robot card, **✏️ Draw a path** (a working AUTO just by clicking), uploading your code, checking what was read, **Open code**, **Translate** and **SimRecorder**; on the TeleOp and Full match pages, choosing how many robots, your controller, the robot card, the Live controllers panel where you set your buttons, running your own TeleOp code, the views, the Driver Hub and online play. Use **Back** / **Next** (or the arrow keys) and **Esc** to close. Start it again any time with the **Tour** button at the top of the page.
 
 > **Code built on your own classes? Use Translate.** The simulator *reads* your code – it doesn't run it. If your auto calls your own methods, like `robot.driveToGoal()` or `shooter.fireAll()`, it can't see inside them. Click **Translate your code** on the robot card (it turns **gold** when it's probably needed), say what each call does, and tick **Use my answers**. It takes about two minutes – see **[Translate – teach the simulator your own code](#translate--teach-the-simulator-your-own-code)**.
 
@@ -27,7 +27,7 @@ It runs in Chrome, Edge, Firefox or Safari on a laptop or Chromebook. Nothing to
 
 > **Leaderboards.** Every AUTO you play to 0:00, every solo or duo TeleOp you play to the end, and every solo or duo full match, can go on that page's **Top 10** card and the **[Records page](https://woodjame.github.io/Biobuzz-auto-simulation/records.html)**. See **[How the leaderboards work](#how-the-leaderboards-work)** below.
 
-> **Feedback.** Tell us what worked, what didn't and what you'd like next: click **Feedback** at the top of any simulator page, or use https://forms.gle/3GBBndVtxXPdDvw2A. It takes a minute and helps us improve the simulator for every team.
+> **Feedback.** Tell us what worked, what didn't and what you'd like next: click **Feedback** at the top of any simulator page, or use https://forms.gle/3GBBndVtxXPdDvw2A. It takes a minute and helps us improve the simulator for every team. The form opens in a window on the page (with **Open in a new tab** if you prefer), and the button works even while the tour is showing – clicking it closes the tour.
 
 ---
 
@@ -213,7 +213,7 @@ Open **PID tuning** on a robot card. Each part has a **Use in the simulation** s
 
 ### Draw a path (Pedro Pathing 3)
 
-If your AUTO uses **Pedro Pathing 3** (`PoseFactory`, `line(...)`, `sequential(follow(follower, …))`), or the robot has no code yet, the card shows **✏️ Draw a path**. Press it, and a panel opens under the field:
+**The easiest way to a working AUTO – no code needed.** If your AUTO uses **Pedro Pathing 3** (`PoseFactory`, `line(...)`, `sequential(follow(follower, …))`), or the robot has no code yet, the card shows the gold **✏️ Draw a path** button in **Your robot’s code**, right under **Open code**, **Upload**, **Export code** and **Translate your code**. In three steps – click points on the field, click buttons to add what the robot does, then **▶ Try it** and **✓ Add to my code** – you get a ready Pedro Pathing 3 AUTO. The guided tour shows it too. Press it, and a panel opens under the field:
 
 1. **Click the field** where the robot should drive – each click adds a point (hold **Shift** for straight 15° angles). Drag a point to move it; **right-click** a point (or press **Delete**) to remove it.
 2. **Curves:** drag the **◆** in the middle of a line to bend it (or pick **Curve** in the panel). Double-click the ◆ to make it straight again.
@@ -227,6 +227,23 @@ What it writes:
 - **No code or the sample code:** a new **DrawnAuto.java** OpMode (Pedro Pathing 3 + Ivy) starting from where the robot is placed. Check the `Constants` import matches your project.
 
 The drawn points are **exact field spots for that robot's alliance** – they are not mirrored for the other side. Draw again any time: the panel brings back your drawing and replaces the old block. Then **Export code** as above.
+
+#### Before it runs on your real robot – update the robot card
+
+The drawn AUTO uses the numbers and names on the robot card, so make the card match your real robot first. The same list is under the button on the card (**Before it runs on your real robot – update this card**):
+
+| Card item | What to set | Used by |
+|---|---|---|
+| **Starting spot** | x, y and **Facing** exactly where you will place the robot | Where the drawn AUTO starts |
+| **Drivetrain and robot** | Drive motor RPM, mecanum wheel, Robot weight, Localization and both pod offsets – then **Copy Pedro Constants** and paste it into your `Constants.java` | How the robot follows every drawn line and curve |
+| **PID tuning** | Your own tuned Pedro path PIDF (translational, heading, drive) and the flywheel PIDF | Written into the drawn code |
+| **Names in your robot configuration** (in the Draw a path panel) | `intake`, `transfer`, `flywheel`, Limelight and webcam names – exactly as on the Driver Hub, letter for letter | Every motor, servo and camera call |
+| **Shooter** | Shooter type, Turret rotation, Flywheel RPM (max), Launch angle, Flywheel position, Seconds for the flywheel to reach speed, Seconds to launch all 4 | **Flywheel on**, **Launch all** |
+| **Intake** | Intake position, Handles, Seconds to intake / pull POLLEN | **Intake on** |
+| **Servos** | Model, mode (standard or continuous), job, and 5 V hub ports or a 6 V servo power module | **Servo** moves |
+| **Camera** | **Advanced customization → AprilTag recognition** – Limelight 3A or webcam, and how it is mounted | **Camera on**, **Look for AprilTags**, **Hive up or down?** |
+
+First runs on the real field: start slow and keep a hand near the stop button.
 
 ---
 

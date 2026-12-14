@@ -1,6 +1,6 @@
 # Limelight + turret auto-aim and auto-shoot (private test site only)
 
-Open **index.html** → **Draw a path (Pedro Pathing 3)** → pick a point. These buttons are under "At this point":
+Open **index.html** → the gold **✏️ Draw a path (Pedro Pathing 3)** button in **Your robot’s code** on the card → pick a point. These buttons are under "At this point":
 
 | Button | What the robot does | Java it writes |
 |---|---|---|

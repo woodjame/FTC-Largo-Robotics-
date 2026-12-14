@@ -964,5 +964,63 @@ requestAnimationFrame(frame);
 window.__teleop={PROG,get CLK(){return CLK;},progsInit,compileTele,codeRuns,get W(){return W;},get phase(){return phase;},get simT(){return simT;},ST,CODE,score,startMatch,skip:()=>$('#btnSkip').click(),flowerState,get autoRes(){return autoRes;},readTeleOp,set speed(v){SPEED=v;}};   // for automated tests
 })();
 </script>
+<!--HDRFIX-START-->
+<style>
+/* Language menu: easy to see, same height as Tour / Feedback */
+header.top .langpick{gap:8px;height:38px;box-sizing:border-box;padding:0 10px 0 12px;border:2px solid #F2B630;border-radius:8px;background:#1F3A68;color:#F2B630;box-shadow:0 2px 10px rgba(242,182,48,.25);cursor:pointer}
+header.top .langpick:hover{background:#28497F}
+header.top .langpick:focus-within{outline:3px solid #fff;outline-offset:2px}
+header.top .langpick svg{width:19px;height:19px;stroke-width:2.4;flex:none}
+header.top .langpick select{background:transparent;color:#FFFFFF;font-weight:800;font-size:15px;max-width:140px;padding:6px 2px;outline:none}
+@media (max-width:600px){header.top .langpick{height:32px;padding:0 8px}header.top .langpick select{font-size:13.5px;max-width:110px}}
+/* When the buttons don't fit beside the clock, they move to their own row instead of sliding under the clock */
+header.top.hdr-fit{grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)!important}
+header.top.hdr-wrap{row-gap:8px!important}
+header.top.hdr-wrap>.scores,header.top.hdr-wrap>.topright{grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap;row-gap:8px}
+</style>
+<script>
+(function(){
+  /* 1. Keep the header buttons from sliding under the clock */
+  function vis(n){return n.offsetParent!==null&&getComputedStyle(n).display!=='none';}
+  function fit(){
+    var h=document.querySelector('header.top');if(!h)return;
+    var r=h.querySelector(':scope>.scores')||h.querySelector(':scope>.topright'),c=h.querySelector(':scope>.clock');
+    if(!r||!c)return;
+    h.classList.remove('hdr-wrap','hdr-fit');
+    if(window.innerWidth<=860)return;
+    var kids=[].slice.call(r.children).filter(vis);if(!kids.length)return;
+    function bad(){var left=Math.min.apply(null,kids.map(function(k){return k.getBoundingClientRect().left;}));
+      var cr=c.getBoundingClientRect(),rr=r.getBoundingClientRect();return left<Math.max(rr.left,cr.right+12)-1;}
+    if(!bad())return;
+    h.classList.add('hdr-fit');                       /* give the buttons room by narrowing the title */
+    var br=h.querySelector(':scope>.brand');
+    if(bad()||(br&&br.getBoundingClientRect().width<430)){h.classList.remove('hdr-fit');h.classList.add('hdr-wrap');}
+  }
+  var t;function later(){clearTimeout(t);t=setTimeout(fit,60);}
+  function start(){
+    fit();window.addEventListener('resize',later);
+    var h=document.querySelector('header.top');
+    if(h&&window.MutationObserver)new MutationObserver(later).observe(h,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+    setTimeout(fit,800);setTimeout(fit,2500);
+    var f=document.querySelector('#dlgFeedback iframe');if(f)f.setAttribute('loading','eager');
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+
+  /* 2. Feedback works even while the Tour is showing (the tour's dark layer used to swallow the click) */
+  document.addEventListener('click',function(e){
+    if(!document.getElementById('tourBlock')&&!document.getElementById('tourPop'))return;
+    if(e.target&&e.target.closest&&e.target.closest('#tourPop'))return;
+    var fb=document.getElementById('fbBtn');if(!fb||fb.hidden)return;
+    var b=fb.getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)return;
+    e.preventDefault();e.stopPropagation();
+    var x=document.querySelector('#tourPop .tp-x');
+    if(x)x.click();else['tourBlock','tourHole','tourPop'].forEach(function(id){var n=document.getElementById(id);if(n)n.remove();});
+    fb.click();
+  },true);
+})();
+</script>
+<!--HDRFIX-END-->
 </body>
 </html>
